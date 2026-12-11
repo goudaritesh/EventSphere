@@ -4,6 +4,15 @@ const registerSchema = z.object({
   name: z.string().trim().min(2, 'Name must contain at least 2 characters'),
   email: z.string().trim().email('Enter a valid email'),
   password: z.string().min(8, 'Password must contain at least 8 characters'),
+  whatsappNumber: z
+    .string()
+    .trim()
+    .optional()
+    .default('')
+    .refine(
+      (val) => val === '' || /^\+?[1-9]\d{7,14}$/.test(val),
+      'Enter a valid WhatsApp number with country code (e.g. +919876543210)'
+    ),
 });
 
 const loginSchema = z.object({

@@ -29,6 +29,11 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    whatsappNumber: {
+      type: String,
+      trim: true,
+      default: '',
+    },
   },
   {
     timestamps: true,

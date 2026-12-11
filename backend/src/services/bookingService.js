@@ -1,8 +1,12 @@
 const Event = require('../models/Event');
 const Booking = require('../models/Booking');
+const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const assertValidObjectId = require('../utils/validateObjectId');
 const { runInOptionalTransaction } = require('../utils/transactionHelper');
+const { generateTicketQr } = require('../utils/ticketQr');
+const emailService = require('../services/emailService');
+const whatsappService = require('../services/whatsappService');
 
 const reserveSeatsAtomically = async (eventId, tickets, now, session) => {
   const existingEvent = await Event.findById(eventId).session(session);
@@ -31,46 +35,120 @@ const reserveSeatsAtomically = async (eventId, tickets, now, session) => {
   return updatedEvent;
 };
 
+const dispatchBookingNotifications = async ({
+  booking,
+  event,
+  user,
+  qrCodeBuffer,
+}) => {
+  if (!user) {
+    return {
+      email: { sent: false, status: 'skipped_no_user' },
+      whatsapp: { sent: false, status: 'skipped_no_user' },
+    };
+  }
+
+  const [emailResult, whatsappResult] = await Promise.allSettled([
+    emailService.sendBookingTicketEmail({
+      toEmail: user.email,
+      name: user.name,
+      booking,
+      event,
+      qrCodeBuffer,
+    }),
+    whatsappService.sendWhatsAppTicket({
+      toNumber: user.whatsappNumber,
+      name: user.name,
+      booking,
+      event,
+      qrCodeBuffer,
+    }),
+  ]);
+
+  return {
+    email:
+      emailResult.status === 'fulfilled'
+        ? {
+            sent: true,
+            previewUrl: emailResult.value?.previewUrl || undefined,
+          }
+        : { sent: false, status: 'failed' },
+    whatsapp:
+      whatsappResult.status === 'fulfilled'
+        ? whatsappResult.value
+        : { sent: false, status: 'failed' },
+  };
+};
+
 const bookTickets = async (userId, eventId, tickets) => {
   assertValidObjectId(eventId, 'event ID');
 
-  return runInOptionalTransaction(async (session) => {
-    const now = new Date();
-    const updatedEvent = await reserveSeatsAtomically(
-      eventId,
-      tickets,
-      now,
-      session
-    );
-
-    const ticketPriceAtBooking = updatedEvent.ticketPrice;
-    const totalPrice = ticketPriceAtBooking * tickets;
-
-    try {
-      const [booking] = await Booking.create(
-        [
-          {
-            user: userId,
-            event: eventId,
-            tickets,
-            ticketPriceAtBooking,
-            totalPrice,
-            status: 'confirmed',
-          },
-        ],
-        session ? { session } : {}
+  const { createdBooking, reservedEvent } = await runInOptionalTransaction(
+    async (session) => {
+      const now = new Date();
+      const updatedEvent = await reserveSeatsAtomically(
+        eventId,
+        tickets,
+        now,
+        session
       );
-      return booking;
-    } catch (error) {
-      if (!session) {
-        await Event.updateOne(
-          { _id: eventId },
-          { $inc: { availableSeats: tickets } }
+
+      const ticketPriceAtBooking = updatedEvent.ticketPrice;
+      const totalPrice = ticketPriceAtBooking * tickets;
+
+      try {
+        const [booking] = await Booking.create(
+          [
+            {
+              user: userId,
+              event: eventId,
+              tickets,
+              ticketPriceAtBooking,
+              totalPrice,
+              status: 'confirmed',
+            },
+          ],
+          session ? { session } : {}
         );
+        return { createdBooking: booking, reservedEvent: updatedEvent };
+      } catch (error) {
+        if (!session) {
+          await Event.updateOne(
+            { _id: eventId },
+            { $inc: { availableSeats: tickets } }
+          );
+        }
+        throw error;
       }
-      throw error;
     }
+  );
+
+  const user = await User.findById(userId).select('name email whatsappNumber');
+  const { qrCodeDataUrl, qrCodeBuffer } = await generateTicketQr({
+    bookingId: createdBooking._id,
+    eventCode: reservedEvent.eventCode,
+    eventName: reservedEvent.name,
+    tickets: createdBooking.tickets,
+    totalPrice: createdBooking.totalPrice,
+    holderEmail: user?.email,
   });
+
+  const bookingWithQr = await Booking.findByIdAndUpdate(
+    createdBooking._id,
+    { $set: { qrCodeDataUrl } },
+    { new: true }
+  );
+
+  const notifications = await dispatchBookingNotifications({
+    booking: bookingWithQr || createdBooking,
+    event: reservedEvent,
+    user,
+    qrCodeBuffer,
+  });
+
+  const finalBooking = (bookingWithQr || createdBooking).toObject();
+  finalBooking.notifications = notifications;
+  return finalBooking;
 };
 
 const getMyBookings = async (userId) => {

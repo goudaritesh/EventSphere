@@ -40,6 +40,10 @@ const bookingSchema = new mongoose.Schema(
       enum: ['confirmed', 'cancelled'],
       default: 'confirmed',
     },
+    qrCodeDataUrl: {
+      type: String,
+      default: '',
+    },
   },
   {
     timestamps: true,

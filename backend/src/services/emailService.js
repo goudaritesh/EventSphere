@@ -50,22 +50,24 @@ const createTransporter = async () => {
   };
 };
 
+const resolveSender = () => {
+  const configuredFrom = process.env.SMTP_FROM;
+  if (configuredFrom && !configuredFrom.includes('.local')) {
+    return configuredFrom;
+  }
+  if (process.env.SMTP_USER) {
+    return `EventSphere <${process.env.SMTP_USER}>`;
+  }
+  return 'no-reply@eventsphere.local';
+};
+
 /**
  * Sends a 6-digit registration verification OTP to the user's email address.
  * Never logs the OTP value.
- * @param {string} toEmail
- * @param {string} otp
- * @param {string} [name]
  */
 const sendOtpEmail = async (toEmail, otp, name = 'Customer') => {
   const { transporter, isEthereal } = await createTransporter();
-  const configuredFrom = process.env.SMTP_FROM;
-  const from =
-    configuredFrom && !configuredFrom.includes('.local')
-      ? configuredFrom
-      : process.env.SMTP_USER
-        ? `EventSphere <${process.env.SMTP_USER}>`
-        : 'no-reply@eventsphere.local';
+  const from = resolveSender();
 
   const info = await transporter.sendMail({
     from,
@@ -96,6 +98,68 @@ const sendOtpEmail = async (toEmail, otp, name = 'Customer') => {
   return info;
 };
 
+/**
+ * Sends a confirmed event ticket pass email with an inline PNG QR code.
+ */
+const sendBookingTicketEmail = async ({
+  toEmail,
+  name = 'Customer',
+  booking,
+  event,
+  qrCodeBuffer,
+}) => {
+  const { transporter, isEthereal } = await createTransporter();
+  const from = resolveSender();
+  const formattedDate = new Date(event.dateTime).toLocaleString('en-IN');
+
+  const attachments = qrCodeBuffer
+    ? [
+        {
+          filename: `ticket-${booking._id}.png`,
+          content: qrCodeBuffer,
+          cid: 'ticket-qr',
+        },
+      ]
+    : [];
+
+  const info = await transporter.sendMail({
+    from,
+    to: toEmail,
+    subject: `EventSphere Ticket Confirmed – ${event.name} (#${event.eventCode})`,
+    text: `Hi ${name},\n\nYour booking is confirmed!\nEvent: ${event.name} (${event.eventCode})\nVenue: ${event.venue}\nDate & Time: ${formattedDate}\nTickets: ${booking.tickets}\nTotal Paid: ₹${booking.totalPrice}\nBooking ID: ${booking._id}\n\nShow the attached QR code at the venue entrance.`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
+        <h2 style="color: #0f172a; margin-bottom: 4px;">Your EventSphere Ticket is Confirmed</h2>
+        <p style="color: #475569; margin-top: 0;">Hi ${name}, present this QR pass at entry.</p>
+        <div style="background: #f8fafc; padding: 16px; border-radius: 8px; margin: 16px 0;">
+          <p style="margin: 4px 0;"><strong>Event:</strong> ${event.name} (#${event.eventCode})</p>
+          <p style="margin: 4px 0;"><strong>Venue:</strong> ${event.venue}</p>
+          <p style="margin: 4px 0;"><strong>Date &amp; Time:</strong> ${formattedDate}</p>
+          <p style="margin: 4px 0;"><strong>Tickets:</strong> ${booking.tickets}</p>
+          <p style="margin: 4px 0;"><strong>Total Paid:</strong> ₹${booking.totalPrice}</p>
+          <p style="margin: 4px 0; font-family: monospace;"><strong>Booking ID:</strong> ${booking._id}</p>
+        </div>
+        ${
+          qrCodeBuffer
+            ? `<div style="text-align: center; margin: 20px 0;"><img src="cid:ticket-qr" alt="Ticket QR Code" style="width: 180px; height: 180px;" /></div>`
+            : ''
+        }
+      </div>
+    `,
+    attachments,
+  });
+
+  if (isEthereal) {
+    const previewUrl = nodemailer.getTestMessageUrl(info);
+    if (previewUrl) {
+      return { ...info, previewUrl };
+    }
+  }
+
+  return info;
+};
+
 module.exports = {
   sendOtpEmail,
+  sendBookingTicketEmail,
 };

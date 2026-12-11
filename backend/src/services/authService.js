@@ -19,6 +19,7 @@ const sanitizeUser = (user) => ({
   email: user.email,
   role: user.role,
   isEmailVerified: Boolean(user.isEmailVerified),
+  whatsappNumber: user.whatsappNumber || '',
 });
 
 const buildAuthResponse = (user) => {
@@ -54,7 +55,7 @@ const issueVerificationOtp = async (user) => {
   return mailInfo?.previewUrl || null;
 };
 
-const registerUser = async ({ name, email, password }) => {
+const registerUser = async ({ name, email, password, whatsappNumber = '' }) => {
   const normalizedEmail = email.toLowerCase().trim();
 
   const existingUser = await User.findOne({ email: normalizedEmail });
@@ -72,6 +73,7 @@ const registerUser = async ({ name, email, password }) => {
       password: hashedPassword,
       role: 'customer',
       isEmailVerified: false,
+      whatsappNumber: whatsappNumber.trim(),
     });
   } catch (error) {
     if (error.code === 11000) {
