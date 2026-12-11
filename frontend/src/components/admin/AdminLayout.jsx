@@ -7,7 +7,7 @@ export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex flex-col gap-6 lg:flex-row">
+    <div className="flex w-full flex-col gap-5 lg:min-h-[calc(100vh-8.5rem)] lg:flex-row">
       <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm lg:hidden">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">
