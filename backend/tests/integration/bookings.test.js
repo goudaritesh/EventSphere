@@ -11,7 +11,6 @@ const User = require('../../src/models/User');
 const Event = require('../../src/models/Event');
 const Booking = require('../../src/models/Booking');
 const emailService = require('../../src/services/emailService');
-const whatsappService = require('../../src/services/whatsappService');
 
 const TEST_DB_URI =
   process.env.MONGODB_TEST_URI || 'mongodb://127.0.0.1:27017/eventsphere_test';
@@ -80,13 +79,10 @@ afterAll(async () => {
 });
 
 describe('POST /api/events/:id/book', () => {
-  it('books tickets, stores price snapshot and QR code, and triggers email + WhatsApp notifications', async () => {
+  it('books tickets, stores QR code, sends email, builds wa.me link, and creates in-app notification', async () => {
     const emailSpy = jest
       .spyOn(emailService, 'sendBookingTicketEmail')
       .mockResolvedValue({ messageId: 'mail-1' });
-    const waSpy = jest
-      .spyOn(whatsappService, 'sendWhatsAppTicket')
-      .mockResolvedValue({ sent: true, provider: 'meta', messageId: 'wa-1' });
 
     const response = await request(app)
       .post(`/api/events/${event._id}/book`)
@@ -103,24 +99,26 @@ describe('POST /api/events/:id/book', () => {
     expect(response.body.booking.qrCodeDataUrl).toMatch(
       /^data:image\/png;base64,/
     );
-    expect(emailSpy).toHaveBeenCalledTimes(1);
-    expect(waSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        toNumber: '+919876543210',
-      })
+    expect(response.body.booking.notifications.whatsappShareUrl).toMatch(
+      /^https:\/\/wa\.me\/919876543210\?text=/
     );
+    expect(emailSpy).toHaveBeenCalledTimes(1);
+
+    const notifRes = await request(app)
+      .get('/api/notifications/me')
+      .set('Authorization', `Bearer ${customerToken}`);
+    expect(notifRes.status).toBe(200);
+    expect(notifRes.body.notifications).toHaveLength(1);
+    expect(notifRes.body.notifications[0].type).toBe('BOOKING_CONFIRMED');
 
     const updatedEvent = await Event.findById(event._id);
     expect(updatedEvent.availableSeats).toBe(8);
   });
 
-  it('still confirms booking even if email or WhatsApp notification delivery fails', async () => {
+  it('still confirms booking even if email notification delivery fails', async () => {
     jest
       .spyOn(emailService, 'sendBookingTicketEmail')
       .mockRejectedValue(new Error('SMTP offline'));
-    jest
-      .spyOn(whatsappService, 'sendWhatsAppTicket')
-      .mockRejectedValue(new Error('WhatsApp offline'));
 
     const response = await request(app)
       .post(`/api/events/${event._id}/book`)
@@ -275,16 +273,28 @@ describe('POST /api/bookings/:id/cancel', () => {
     booking = response.body.booking;
   });
 
-  it('cancels a booking, keeps the record, and restores available seats', async () => {
+  it('cancels a booking, keeps the record, restores available seats, and sends cancellation notification', async () => {
+    const cancelEmailSpy = jest
+      .spyOn(emailService, 'sendBookingCancellationEmail')
+      .mockResolvedValue({ messageId: 'cancel-mail-1' });
+
     const response = await request(app)
       .post(`/api/bookings/${booking._id}/cancel`)
       .set('Authorization', `Bearer ${customerToken}`);
 
     expect(response.status).toBe(200);
     expect(response.body.booking.status).toBe('cancelled');
+    expect(cancelEmailSpy).toHaveBeenCalledTimes(1);
 
     const updatedEvent = await Event.findById(event._id);
     expect(updatedEvent.availableSeats).toBe(10);
+
+    const notifRes = await request(app)
+      .get('/api/notifications/me')
+      .set('Authorization', `Bearer ${customerToken}`);
+    expect(
+      notifRes.body.notifications.some((n) => n.type === 'BOOKING_CANCELLED')
+    ).toBe(true);
 
     const retainedBooking = await Booking.findById(booking._id);
     expect(retainedBooking).not.toBeNull();
