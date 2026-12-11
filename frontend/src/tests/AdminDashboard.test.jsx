@@ -109,4 +109,49 @@ describe('AdminDashboard', () => {
       expect(api.delete).toHaveBeenCalledWith('/events/evt-1');
     });
   });
+
+  it('edits an event without overwriting seat inventory', async () => {
+    const user = userEvent.setup();
+
+    api.get.mockResolvedValue({ data: { events: [existingEvent] } });
+    api.put.mockResolvedValue({
+      data: {
+        success: true,
+        event: { ...existingEvent, name: 'Updated Tech Summit', ticketPrice: 750 },
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/admin" element={<AdminDashboard />} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Tech Summit')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /edit/i }));
+    expect(screen.getByText(/current seats: 100/i)).toBeInTheDocument();
+
+    const nameInput = screen.getByLabelText(/event name/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Updated Tech Summit');
+
+    const priceInput = screen.getByLabelText(/ticket price/i);
+    await user.clear(priceInput);
+    await user.type(priceInput, '750');
+
+    await user.click(screen.getByRole('button', { name: /update event/i }));
+
+    await waitFor(() => {
+      expect(api.put).toHaveBeenCalledWith(
+        '/events/evt-1',
+        expect.not.objectContaining({ availableSeats: expect.anything() })
+      );
+    });
+    expect(await screen.findByText('Updated Tech Summit')).toBeInTheDocument();
+  });
 });

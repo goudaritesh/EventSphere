@@ -90,14 +90,17 @@ export default function AdminDashboard() {
     setSubmitting(true);
 
     const payload = {
-      eventCode: form.eventCode,
-      name: form.name,
-      venue: form.venue,
-      category: form.category,
+      eventCode: form.eventCode.trim(),
+      name: form.name.trim(),
+      venue: form.venue.trim(),
+      category: form.category.trim(),
       dateTime: new Date(form.dateTime).toISOString(),
       ticketPrice: Number(form.ticketPrice),
-      availableSeats: Number(form.availableSeats),
     };
+
+    if (!editingId) {
+      payload.availableSeats = Number(form.availableSeats);
+    }
 
     try {
       if (editingId) {
@@ -390,25 +393,38 @@ export default function AdminDashboard() {
                 className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-sm text-white outline-none focus:border-violet-500"
               />
             </div>
-            <div>
-              <label
-                htmlFor="availableSeats"
-                className="block text-sm font-semibold text-slate-300 mb-1"
-              >
-                Available Seats
-              </label>
-              <input
-                id="availableSeats"
-                name="availableSeats"
-                type="number"
-                min="0"
-                step="1"
-                value={form.availableSeats}
-                onChange={handleFormChange}
-                required
-                className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-sm text-white outline-none focus:border-violet-500"
-              />
-            </div>
+            {!editingId ? (
+              <div>
+                <label
+                  htmlFor="availableSeats"
+                  className="block text-sm font-semibold text-slate-300 mb-1"
+                >
+                  Available Seats
+                </label>
+                <input
+                  id="availableSeats"
+                  name="availableSeats"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={form.availableSeats}
+                  onChange={handleFormChange}
+                  required
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-sm text-white outline-none focus:border-violet-500"
+                />
+              </div>
+            ) : (
+              <div className="flex flex-col justify-center rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-300">
+                <span className="font-semibold text-white">
+                  Current seats:{' '}
+                  {events.find((item) => item._id === editingId)
+                    ?.availableSeats ?? 0}
+                </span>
+                <span className="text-slate-400">
+                  Use Add Seats in table
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
