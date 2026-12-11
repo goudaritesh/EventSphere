@@ -1,0 +1,109 @@
+# EventSphere – Test Report
+
+## 1. Project Information
+
+- **Project:** EventSphere – Event Ticket Booking System
+- **Assessment:** Incubyte Software Craftsperson Apprentice
+- **Testing Type:** Unit, Integration, API Contract, Live HTTP End-to-End, and Component Testing
+- **Backend:** Node.js (`v20.17.0`), Express.js (`4.21.2`), MongoDB (`127.0.0.1:27017` via Mongoose `8.9.5`)
+- **Frontend:** React (`18.3.1`), Vite (`6.4.6`), Tailwind CSS (`3.4.17`)
+- **Backend Testing:** Jest (`29.7.0`) + Supertest (`7.0.0`)
+- **Frontend Testing:** Vitest (`3.2.7`) + React Testing Library (`16.2.0`)
+
+---
+
+## 2. Automated Test Results
+
+| Suite | Command | Files / Suites | Total Tests | Passed | Failed |
+| --- | --- | --- | --- | --- | --- |
+| Backend Jest + Supertest | `npm run test:coverage` | 5 suites | 48 | 48 | 0 |
+| Frontend Vitest + RTL | `npm run test:run` | 8 files | 21 | 21 | 0 |
+| Backend ESLint | `npm run lint` | `src` + `tests` | — | 0 errors | 0 |
+| Frontend ESLint | `npm run lint` | `src` | — | 0 errors | 0 |
+| Frontend Production Build | `npm run build` | `vite build` | — | Passed | 0 |
+
+### Backend Coverage (`jest --coverage --runInBand`)
+
+- **All files:** `91.21%` Statements | `78.67%` Branches | `96.07%` Functions | `91.17%` Lines
+- **Models (`Booking.js`, `Event.js`, `User.js`):** `100%` Statements / `100%` Lines
+- **Routes (`authRoutes.js`, `eventRoutes.js`, `bookingRoutes.js`):** `100%` Statements / `100%` Lines
+- **Validators (`authValidator.js`, `eventValidator.js`, `bookingValidator.js`):** `100%` Statements / `100%` Lines
+- **Controllers:** `95.45%` Statements / `95.45%` Lines
+- **Services (`authService.js`, `eventService.js`, `bookingService.js`):** `89.83%` Statements / `89.78%` Lines
+
+---
+
+## 3. Functional & Integration Test Coverage
+
+| Feature | Verification Scope | Expected Result | Status |
+| --- | --- | --- | --- |
+| Health check (`GET /api/health`) | Supertest + Live HTTP | `200 OK` with `{ success: true, message }` | Pass |
+| User registration (`POST /api/auth/register`) | Supertest + Live HTTP | Customer created, password hashed (`bcrypt`), `409` on duplicate email, `400` on invalid email/short password, `role: "admin"` ignored | Pass |
+| User login (`POST /api/auth/login`) | Supertest + Live HTTP | JWT returned (`200`), `401` on wrong password or unknown email | Pass |
+| Auth & role middleware (`protect`, `authorizeRoles`) | Unit tests (`authMiddleware.test.js`) | `401` when missing/invalid JWT, `403` when non-admin hits admin route | Pass |
+| Event creation & uniqueness (`POST /api/events`) | Supertest + Live HTTP | Admin creates (`201`), customer rejected (`403`), duplicate `eventCode` (case-insensitive) rejected (`409`), past date/negative values rejected (`400`) | Pass |
+| Upcoming events (`GET /api/events`) | Supertest + RTL | Past events excluded, sorted ascending by `dateTime` | Pass |
+| Event search & filters (`GET /api/events/search`) | Supertest + Live HTTP + RTL | Filters by `name`, `venue`, `category`, `startDate`/`endDate`, `minPrice`/`maxPrice`; invalid ranges rejected (`400`) | Pass |
+| Event details (`GET /api/events/:id`) | Supertest + Live HTTP + RTL | Returns event (`200`), rejects invalid ObjectId (`400`) and missing ID (`404`) | Pass |
+| Event update (`PUT /api/events/:id`) | Supertest + RTL | Admin updates fields (`200`), duplicate `eventCode` rejected (`409`), frontend omits `availableSeats` on edit | Pass |
+| Event deletion (`DELETE /api/events/:id`) | Supertest + Live HTTP + RTL | Admin deletes event without bookings (`200`); `409` returned if booking history exists | Pass |
+| Add seats (`POST /api/events/:id/add-seats`) | Supertest + Live HTTP + RTL | Atomic `$inc` increases seats (`200`), rejects `<= 0` seats (`400`) | Pass |
+| Ticket booking (`POST /api/events/:id/book`) | Supertest + Live HTTP + RTL | Atomic seat decrement, `ticketPriceAtBooking` & `totalPrice` snapshot preserved after price changes, rejects `0`/negative/decimal/excess/past events | Pass |
+| Concurrent bookings | Supertest (`Promise.all`) | Two concurrent 4-ticket requests on 5 remaining seats result in 1 confirmed booking (`201`), 1 rejection (`400`), and `1` seat left | Pass |
+| My Bookings (`GET /api/bookings/me`) | Supertest + Live HTTP + RTL | Returns only authenticated user's bookings with populated event info | Pass |
+| Booking cancellation (`POST /api/bookings/:id/cancel`) | Supertest + Live HTTP + RTL | Owner cancels before start (`200`), record retained as `cancelled`, seats restored once, non-owner rejected (`403`), double & concurrent cancel rejected (`400`), post-start rejected (`400`) | Pass |
+| Route protection & UI error handling | Vitest + RTL | Unauthenticated redirected to `/login`, customer blocked from `/admin`, unified `getApiErrorMessage` helper tested | Pass |
+
+---
+
+## 4. Live HTTP End-to-End Verification (Express + MongoDB)
+
+Executed directly against the Express app listening on local HTTP (`127.0.0.1:5055`) connected to `mongodb://127.0.0.1:27017/eventsphere_test`:
+
+- `GET /api/health` → `200`
+- `POST /api/auth/register` → `201`
+- `POST /api/auth/login` (admin) → `200`
+- `POST /api/events` (customer token) → `403`
+- `POST /api/events` (admin token, `10` seats @ `₹500`) → `201`
+- `POST /api/events/:id/add-seats` (`+5` seats) → `200` (`availableSeats: 15`)
+- `GET /api/events/search?category=Conference&minPrice=200&maxPrice=800` → `200` (`count: 1`)
+- `POST /api/events/:id/book` (`3` tickets) → `201` (`totalPrice: 1500`)
+- `GET /api/bookings/me` → `200` (`bookings: 1`)
+- `DELETE /api/events/:id` (with booking history) → `409`
+- `POST /api/bookings/:id/cancel` → `200`
+- `GET /api/events/:id` (after cancellation) → `200` (`availableSeats: 15`)
+
+---
+
+## 5. Security Verification
+
+- Passwords hashed with `bcrypt` (12 salt rounds) and excluded by default (`select: false` on `User.password`).
+- Public registration hardcodes `role: 'customer'` regardless of client payload.
+- JWT authentication (`protect`) and RBAC (`authorizeRoles('admin')`) enforced server-side on all protected endpoints.
+- HTTP security headers enabled via `helmet`, CORS restricted to `CLIENT_URL`, and request inputs validated via `zod`.
+- `.env` files, `node_modules/`, `coverage/`, and `dist/` excluded via `.gitignore`.
+
+---
+
+## 6. Issues Identified and Fixed During Development
+
+1. **Standalone MongoDB vs. Multi-Document Transactions:** Local Windows MongoDB runs as a standalone instance (`hello.setName` undefined), where `session.withTransaction()` throws an error. Fixed by extracting `runInOptionalTransaction` in [transactionHelper.js](file:///c:/Users/RITESH/EventSphere/backend/src/utils/transactionHelper.js): uses full `session.withTransaction()` when connected to a replica set and atomic single-document `findOneAndUpdate` + compensating rollback on standalone MongoDB.
+2. **Boolean Coercion in Zod Ticket Validation:** `z.coerce.number()` coerces `true` to `1`. Fixed in [bookingValidator.js](file:///c:/Users/RITESH/EventSphere/backend/src/validators/bookingValidator.js) by rejecting booleans before coercion.
+3. **Seat Inventory Overwrite Risk on Admin Event Edit:** Editing an event's price/venue could overwrite concurrent bookings if `availableSeats` is sent in `PUT /events/:id`. Fixed in [AdminDashboard.jsx](file:///c:/Users/RITESH/EventSphere/frontend/src/pages/AdminDashboard.jsx) by excluding `availableSeats` from edit payloads and restricting inventory increases to `Add Seats`.
+4. **Post-Booking Refresh Error Masking Confirmed Booking:** Added an isolated `try/catch` around the follow-up `GET /events/:id` refresh in [EventDetails.jsx](file:///c:/Users/RITESH/EventSphere/frontend/src/pages/EventDetails.jsx).
+5. **ESLint JSX Unused-Vars False Positives:** Configured `varsIgnorePattern: '^[A-Z_]'` in [eslint.config.js](file:///c:/Users/RITESH/EventSphere/frontend/eslint.config.js).
+
+---
+
+## 7. Known Limitations & Test Environment Notes
+
+- **Browser Automation Tooling:** Automated Chrome DevTools MCP verification was unavailable in this environment (`chrome-devtools-mcp@1.16.0` requires Node `^20.19.0`, while local Node is `v20.17.0`); UI rendering and interactions were verified via Vitest + React Testing Library (`jsdom`) and `vite build`, and live API behavior was verified via Express + MongoDB HTTP tests.
+- **Replica Set for Multi-Document Transactions:** Multi-document Mongoose sessions require a MongoDB replica set; standalone MongoDB relies on atomic `findOneAndUpdate` conditional operations + compensating rollback (tested for concurrency safety).
+
+---
+
+## 8. Final Outcome
+
+- **Backend:** 5/5 suites passed (48/48 tests), `91.21%` statement coverage, 0 ESLint errors.
+- **Frontend:** 8/8 test files passed (21/21 tests), 0 ESLint errors, Vite production build succeeded.
+- **Live E2E HTTP + MongoDB check:** All 12 workflow steps passed.
