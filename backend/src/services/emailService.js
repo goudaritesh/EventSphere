@@ -1,25 +1,53 @@
 const nodemailer = require('nodemailer');
 
-const createTransporter = () => {
-  if (
-    process.env.SMTP_HOST &&
-    process.env.SMTP_USER &&
-    process.env.SMTP_PASS
-  ) {
+let cachedEtherealTransporter = null;
+
+const hasSmtpConfig = () =>
+  Boolean(
+    process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
+  );
+
+const createTransporter = async () => {
+  if (hasSmtpConfig()) {
     const port = Number(process.env.SMTP_PORT) || 587;
-    return nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port,
-      secure: port === 465,
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-    });
+    return {
+      transporter: nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port,
+        secure: port === 465,
+        auth: {
+          user: process.env.SMTP_USER,
+          pass: process.env.SMTP_PASS,
+        },
+      }),
+      isEthereal: false,
+    };
   }
 
-  // Fallback transport when SMTP credentials are not configured locally.
-  return nodemailer.createTransport({ jsonTransport: true });
+  if (process.env.NODE_ENV !== 'test') {
+    try {
+      if (!cachedEtherealTransporter) {
+        const testAccount = await nodemailer.createTestAccount();
+        cachedEtherealTransporter = nodemailer.createTransport({
+          host: testAccount.smtp.host,
+          port: testAccount.smtp.port,
+          secure: testAccount.smtp.secure,
+          auth: {
+            user: testAccount.user,
+            pass: testAccount.pass,
+          },
+        });
+      }
+      return { transporter: cachedEtherealTransporter, isEthereal: true };
+    } catch {
+      // Fall through to jsonTransport if offline.
+    }
+  }
+
+  return {
+    transporter: nodemailer.createTransport({ jsonTransport: true }),
+    isEthereal: false,
+  };
 };
 
 /**
@@ -30,13 +58,13 @@ const createTransporter = () => {
  * @param {string} [name]
  */
 const sendOtpEmail = async (toEmail, otp, name = 'Customer') => {
-  const transporter = createTransporter();
+  const { transporter, isEthereal } = await createTransporter();
   const from =
     process.env.SMTP_FROM ||
     process.env.SMTP_USER ||
     'no-reply@eventsphere.local';
 
-  return transporter.sendMail({
+  const info = await transporter.sendMail({
     from,
     to: toEmail,
     subject: 'EventSphere – Verify Your Email Address',
@@ -53,6 +81,16 @@ const sendOtpEmail = async (toEmail, otp, name = 'Customer') => {
       </div>
     `,
   });
+
+  if (isEthereal) {
+    const previewUrl = nodemailer.getTestMessageUrl(info);
+    if (previewUrl) {
+      console.log(`Ethereal OTP preview URL (SMTP not configured): ${previewUrl}`);
+      return { ...info, previewUrl };
+    }
+  }
+
+  return info;
 };
 
 module.exports = {

@@ -29,6 +29,7 @@ export default function Register() {
   const [step, setStep] = useState(initialPendingEmail ? 'otp' : 'register');
   const [pendingEmail, setPendingEmail] = useState(initialPendingEmail);
   const [otp, setOtp] = useState('');
+  const [previewUrl, setPreviewUrl] = useState('');
   const [cooldown, setCooldown] = useState(0);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState(
@@ -61,6 +62,7 @@ export default function Register() {
       const data = await register(form);
       if (data?.requiresOtpVerification) {
         setPendingEmail(data.user?.email || form.email);
+        setPreviewUrl(data.emailPreviewUrl || '');
         setStep('otp');
         setCooldown(60);
         setSuccessMessage(
@@ -102,6 +104,7 @@ export default function Register() {
 
     try {
       const data = await resendOtp({ email: pendingEmail });
+      setPreviewUrl(data.emailPreviewUrl || '');
       setCooldown(60);
       setSuccessMessage(
         data.message || 'A new verification OTP has been sent to your email.'
@@ -267,6 +270,19 @@ export default function Register() {
 
               <AlertBanner variant="success" message={successMessage} />
               <AlertBanner variant="error" message={error} />
+              {previewUrl && (
+                <div className="rounded-xl border border-amber-400/30 bg-amber-500/15 px-4 py-2.5 text-xs text-amber-200">
+                  SMTP not configured locally —{' '}
+                  <a
+                    href={previewUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-bold underline hover:text-white"
+                  >
+                    Open Ethereal Email Preview
+                  </a>
+                </div>
+              )}
 
               <div className="space-y-1.5">
                 <label

@@ -50,7 +50,8 @@ const issueVerificationOtp = async (user) => {
     { upsert: true, new: true }
   );
 
-  await emailService.sendOtpEmail(user.email, otp, user.name);
+  const mailInfo = await emailService.sendOtpEmail(user.email, otp, user.name);
+  return mailInfo?.previewUrl || null;
 };
 
 const registerUser = async ({ name, email, password }) => {
@@ -79,8 +80,9 @@ const registerUser = async ({ name, email, password }) => {
     throw error;
   }
 
+  let emailPreviewUrl = null;
   try {
-    await issueVerificationOtp(user);
+    emailPreviewUrl = await issueVerificationOtp(user);
   } catch (error) {
     await User.deleteOne({ _id: user._id });
     throw error;
@@ -89,6 +91,7 @@ const registerUser = async ({ name, email, password }) => {
   return {
     requiresOtpVerification: true,
     user: sanitizeUser(user),
+    ...(emailPreviewUrl ? { emailPreviewUrl } : {}),
   };
 };
 
@@ -176,7 +179,8 @@ const resendRegistrationOtp = async ({ email }) => {
     }
   }
 
-  await issueVerificationOtp(user);
+  const emailPreviewUrl = await issueVerificationOtp(user);
+  return emailPreviewUrl ? { emailPreviewUrl } : {};
 };
 
 const loginUser = async ({ email, password }) => {

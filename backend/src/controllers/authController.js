@@ -33,10 +33,11 @@ const verifyOtp = async (req, res, next) => {
 
 const resendOtp = async (req, res, next) => {
   try {
-    await resendRegistrationOtp(req.body);
+    const result = await resendRegistrationOtp(req.body);
     return res.status(200).json({
       success: true,
       message: 'A new verification OTP has been sent to your email.',
+      ...result,
     });
   } catch (error) {
     return next(error);
