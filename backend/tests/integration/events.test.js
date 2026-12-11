@@ -139,6 +139,11 @@ describe('POST /api/events', () => {
 });
 
 describe('GET /api/events', () => {
+  it('rejects unauthenticated requests with 401', async () => {
+    const response = await request(app).get('/api/events');
+    expect(response.status).toBe(401);
+  });
+
   it('returns only upcoming events sorted by dateTime', async () => {
     await Event.create({
       ...baseEventData(),
@@ -159,7 +164,9 @@ describe('GET /api/events', () => {
       dateTime: futureDate(10),
     });
 
-    const response = await request(app).get('/api/events');
+    const response = await request(app)
+      .get('/api/events')
+      .set('Authorization', `Bearer ${customerToken}`);
 
     expect(response.status).toBe(200);
     expect(response.body.events).toHaveLength(2);
@@ -192,9 +199,18 @@ describe('GET /api/events/search', () => {
     ]);
   });
 
+  it('rejects unauthenticated search requests with 401', async () => {
+    const response = await request(app)
+      .get('/api/events/search')
+      .query({ name: 'JavaScript' });
+
+    expect(response.status).toBe(401);
+  });
+
   it('filters events by name', async () => {
     const response = await request(app)
       .get('/api/events/search')
+      .set('Authorization', `Bearer ${customerToken}`)
       .query({ name: 'JavaScript' });
 
     expect(response.status).toBe(200);
@@ -205,6 +221,7 @@ describe('GET /api/events/search', () => {
   it('filters events by venue', async () => {
     const response = await request(app)
       .get('/api/events/search')
+      .set('Authorization', `Bearer ${customerToken}`)
       .query({ venue: 'Mumbai' });
 
     expect(response.status).toBe(200);
@@ -215,12 +232,14 @@ describe('GET /api/events/search', () => {
   it('filters events by category and returns empty array when unmatched', async () => {
     const matched = await request(app)
       .get('/api/events/search')
+      .set('Authorization', `Bearer ${customerToken}`)
       .query({ category: 'Conference' });
     expect(matched.status).toBe(200);
     expect(matched.body.events).toHaveLength(1);
 
     const unmatched = await request(app)
       .get('/api/events/search')
+      .set('Authorization', `Bearer ${customerToken}`)
       .query({ category: 'Sports' });
     expect(unmatched.status).toBe(200);
     expect(unmatched.body.events).toHaveLength(0);
@@ -229,6 +248,7 @@ describe('GET /api/events/search', () => {
   it('filters events by price range and date range', async () => {
     const priceRes = await request(app)
       .get('/api/events/search')
+      .set('Authorization', `Bearer ${customerToken}`)
       .query({ minPrice: 400, maxPrice: 800 });
 
     expect(priceRes.status).toBe(200);
@@ -244,6 +264,7 @@ describe('GET /api/events/search', () => {
 
     const dateRes = await request(app)
       .get('/api/events/search')
+      .set('Authorization', `Bearer ${customerToken}`)
       .query({ startDate, endDate });
 
     expect(dateRes.status).toBe(200);
@@ -254,25 +275,37 @@ describe('GET /api/events/search', () => {
   it('rejects invalid price or date ranges with 400', async () => {
     const badPrice = await request(app)
       .get('/api/events/search')
+      .set('Authorization', `Bearer ${customerToken}`)
       .query({ minPrice: 1000, maxPrice: 200 });
     expect(badPrice.status).toBe(400);
 
     const badDates = await request(app)
       .get('/api/events/search')
+      .set('Authorization', `Bearer ${customerToken}`)
       .query({ startDate: '2027-05-10', endDate: '2027-05-01' });
     expect(badDates.status).toBe(400);
   });
 });
 
 describe('GET /api/events/:id', () => {
+  it('rejects unauthenticated requests with 401', async () => {
+    const event = await Event.create(baseEventData());
+    const response = await request(app).get(`/api/events/${event._id}`);
+    expect(response.status).toBe(401);
+  });
+
   it('returns event details by ID and rejects invalid IDs', async () => {
     const event = await Event.create(baseEventData());
 
-    const ok = await request(app).get(`/api/events/${event._id}`);
+    const ok = await request(app)
+      .get(`/api/events/${event._id}`)
+      .set('Authorization', `Bearer ${customerToken}`);
     expect(ok.status).toBe(200);
     expect(ok.body.event.eventCode).toBe('EVT001');
 
-    const bad = await request(app).get('/api/events/not-an-id');
+    const bad = await request(app)
+      .get('/api/events/not-an-id')
+      .set('Authorization', `Bearer ${customerToken}`);
     expect(bad.status).toBe(400);
   });
 });
