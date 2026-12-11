@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Menu,
@@ -8,17 +8,64 @@ import {
   ShieldCheck,
   CalendarDays,
   BookmarkCheck,
+  Bell,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
+import { formatDateTime } from '../utils/formatters';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const fetchNotifications = useCallback(async () => {
+    if (!user) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
+
+    try {
+      const response = await api.get('/notifications/me');
+      setNotifications(response?.data?.notifications || []);
+      setUnreadCount(response?.data?.unreadCount || 0);
+    } catch {
+      // Best-effort notification fetch; never block navigation
+    }
+  }, [user]);
+
+  useEffect(() => {
+    fetchNotifications();
+  }, [fetchNotifications]);
+
+  const handleToggleNotifications = async () => {
+    const nextOpen = !notifOpen;
+    setNotifOpen(nextOpen);
+
+    if (nextOpen) {
+      await fetchNotifications();
+      if (unreadCount > 0 && typeof api.patch === 'function') {
+        try {
+          await api.patch('/notifications/me/read');
+          setUnreadCount(0);
+          setNotifications((prev) =>
+            prev.map((item) => ({ ...item, isRead: true }))
+          );
+        } catch {
+          // Ignore mark-read errors cleanly
+        }
+      }
+    }
+  };
 
   const handleLogout = () => {
     logout();
     setMenuOpen(false);
+    setNotifOpen(false);
     navigate('/login');
   };
 
@@ -75,6 +122,65 @@ export default function Navbar() {
         <div className="hidden items-center gap-3 md:flex">
           {user ? (
             <>
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-label="Notifications"
+                  onClick={handleToggleNotifications}
+                  className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                >
+                  <Bell className="h-4 w-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] font-bold text-white">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl z-50">
+                    <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900">
+                        Notifications
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        {notifications.length} total
+                      </span>
+                    </div>
+                    {notifications.length === 0 ? (
+                      <p className="py-4 text-center text-xs text-slate-500">
+                        No notifications yet.
+                      </p>
+                    ) : (
+                      <ul className="max-h-64 space-y-2 overflow-y-auto">
+                        {notifications.map((item) => (
+                          <li
+                            key={item._id}
+                            className={`rounded-xl border p-2.5 text-xs ${
+                              item.isRead
+                                ? 'border-slate-100 bg-slate-50/70'
+                                : 'border-indigo-100 bg-indigo-50/60'
+                            }`}
+                          >
+                            <p className="font-bold text-slate-900">
+                              {item.title}
+                            </p>
+                            <p className="mt-0.5 text-slate-600">
+                              {item.message}
+                            </p>
+                            {item.createdAt && (
+                              <p className="mt-1 text-[10px] text-slate-400">
+                                {formatDateTime(item.createdAt)}
+                              </p>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <div className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-slate-50 py-1 pl-1.5 pr-3.5">
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">
                   {initials}

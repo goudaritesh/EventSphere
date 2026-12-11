@@ -1,12 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, MapPin, Ticket, ArrowRight, QrCode } from 'lucide-react';
+import {
+  Calendar,
+  MapPin,
+  Ticket,
+  ArrowRight,
+  QrCode,
+  Download,
+  MessageCircle,
+} from 'lucide-react';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import AlertBanner from '../components/AlertBanner';
 import { getApiErrorMessage } from '../utils/apiError';
 import { formatCurrency, formatDateTime } from '../utils/formatters';
+import { buildWhatsAppShareUrl } from '../utils/whatsapp';
 
 export default function MyBookings() {
+  const { user } = useAuth();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState('');
@@ -212,6 +223,35 @@ export default function MyBookings() {
                       </div>
                     )}
                   </div>
+
+                  {booking.status === 'confirmed' && (
+                    <div className="flex w-full flex-wrap items-center justify-end gap-2">
+                      {booking.qrCodeDataUrl && (
+                        <a
+                          href={booking.qrCodeDataUrl}
+                          download={`ticket-${booking._id}.png`}
+                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 shadow-sm transition hover:bg-slate-100"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          Download QR
+                        </a>
+                      )}
+                      <a
+                        href={buildWhatsAppShareUrl({
+                          whatsappNumber: user?.whatsappNumber,
+                          userName: user?.name,
+                          booking,
+                          event: eventInfo,
+                        })}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-emerald-700"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        Send on WhatsApp
+                      </a>
+                    </div>
+                  )}
 
                   {canCancel ? (
                     <button

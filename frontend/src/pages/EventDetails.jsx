@@ -10,12 +10,15 @@ import {
   ShieldCheck,
   Minus,
   Plus,
+  Download,
+  MessageCircle,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import AlertBanner from '../components/AlertBanner';
 import { getApiErrorMessage } from '../utils/apiError';
 import { formatCurrency, formatDateTime } from '../utils/formatters';
+import { buildWhatsAppShareUrl } from '../utils/whatsapp';
 
 export default function EventDetails() {
   const { id } = useParams();
@@ -271,29 +274,54 @@ export default function EventDetails() {
                     <span>{successMessage}</span>
                   </div>
                   {confirmedBooking?.qrCodeDataUrl && (
-                    <div className="flex flex-col items-center rounded-lg border border-emerald-200 bg-white p-3">
+                    <div className="flex flex-col items-center rounded-lg border border-emerald-200 bg-white p-3 space-y-2">
                       <img
                         src={confirmedBooking.qrCodeDataUrl}
                         alt="Ticket QR Code"
                         className="h-32 w-32"
                       />
-                      <span className="mt-1 font-mono text-[10px] text-slate-500">
+                      <span className="font-mono text-[10px] text-slate-500">
                         ID: {confirmedBooking._id}
                       </span>
+                      <a
+                        href={confirmedBooking.qrCodeDataUrl}
+                        download={`ticket-${confirmedBooking._id}.png`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100"
+                      >
+                        <Download className="h-3 w-3" />
+                        Download QR PNG
+                      </a>
                     </div>
                   )}
-                  {confirmedBooking?.notifications && (
-                    <p className="text-[11px] text-emerald-700">
-                      Email:{' '}
-                      {confirmedBooking.notifications.email?.sent
-                        ? 'Sent'
-                        : 'Pending'}{' '}
-                      · WhatsApp:{' '}
-                      {confirmedBooking.notifications.whatsapp?.sent
-                        ? 'Sent'
-                        : 'Not configured / No number'}
-                    </p>
-                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    {confirmedBooking?.notifications && (
+                      <p className="text-[11px] text-emerald-700">
+                        Email:{' '}
+                        {confirmedBooking.notifications.email?.sent
+                          ? 'Confirmation sent'
+                          : 'Confirmation pending'}
+                      </p>
+                    )}
+                    {confirmedBooking && (
+                      <a
+                        href={
+                          confirmedBooking.notifications?.whatsappShareUrl ||
+                          buildWhatsAppShareUrl({
+                            whatsappNumber: user?.whatsappNumber,
+                            userName: user?.name,
+                            booking: confirmedBooking,
+                            event,
+                          })
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        Send Ticket on WhatsApp
+                      </a>
+                    )}
+                  </div>
                   <Link
                     to="/my-bookings"
                     className="inline-block text-xs font-bold text-emerald-700 underline"

@@ -16,20 +16,20 @@
 
 | Suite | Command | Files / Suites | Total Tests | Passed | Failed |
 | --- | --- | --- | --- | --- | --- |
-| Backend Jest + Supertest | `npm test` / `npm run test:coverage` | 7 suites | 60 | 60 | 0 |
-| Frontend Vitest + RTL | `npm run test:run` | 8 files | 22 | 22 | 0 |
+| Backend Jest + Supertest | `npm test` / `npm run test:coverage` | 7 suites | 59 | 59 | 0 |
+| Frontend Vitest + RTL | `npm run test:run` | 8 files | 23 | 23 | 0 |
 | Backend ESLint | `npm run lint` | `src` + `tests` | — | 0 errors | 0 |
 | Frontend ESLint | `npm run lint` | `src` | — | 0 errors | 0 |
 | Frontend Production Build | `npm run build` | `vite build` | — | Passed | 0 |
 
 ### Backend Coverage (`jest --coverage --runInBand`)
 
-- **All files:** `91.21%` Statements | `78.67%` Branches | `96.07%` Functions | `91.17%` Lines
-- **Models (`Booking.js`, `Event.js`, `User.js`):** `100%` Statements / `100%` Lines
-- **Routes (`authRoutes.js`, `eventRoutes.js`, `bookingRoutes.js`):** `100%` Statements / `100%` Lines
-- **Validators (`authValidator.js`, `eventValidator.js`, `bookingValidator.js`):** `100%` Statements / `100%` Lines
-- **Controllers:** `95.45%` Statements / `95.45%` Lines
-- **Services (`authService.js`, `eventService.js`, `bookingService.js`):** `89.83%` Statements / `89.78%` Lines
+- **All files:** `86.37%` Statements | `67.33%` Branches | `87.5%` Functions | `86.4%` Lines
+- **Models (`Booking.js`, `Event.js`, `Notification.js`, `OtpVerification.js`, `User.js`):** `100%` Statements / `100%` Lines
+- **Routes (`authRoutes.js`, `bookingRoutes.js`, `eventRoutes.js`, `notificationRoutes.js`):** `100%` Statements / `100%` Lines
+- **Validators (`authValidator.js`, `bookingValidator.js`, `eventValidator.js`):** `100%` Statements / `100%` Lines
+- **Controllers:** `90.9%` Statements / `90.9%` Lines
+- **Services (`authService.js`, `bookingService.js`, `emailService.js`, `eventService.js`, `notificationService.js`, `whatsappService.js`):** `85.92%` Statements / `85.79%` Lines
 
 ---
 
@@ -48,10 +48,10 @@
 | Event update (`PUT /api/events/:id`) | Supertest + RTL | Admin updates fields (`200`), duplicate `eventCode` rejected (`409`), frontend omits `availableSeats` on edit | Pass |
 | Event deletion (`DELETE /api/events/:id`) | Supertest + Live HTTP + RTL | Admin deletes event without bookings (`200`); `409` returned if booking history exists | Pass |
 | Add seats (`POST /api/events/:id/add-seats`) | Supertest + Live HTTP + RTL | Atomic `$inc` increases seats (`200`), rejects `<= 0` seats (`400`) | Pass |
-| Ticket booking (`POST /api/events/:id/book`) | Supertest + Unit + RTL | Atomic seat decrement, `ticketPriceAtBooking` & `totalPrice` snapshot preserved, PNG QR generated (`qrCodeDataUrl`), Email + WhatsApp notifications dispatched non-blockingly, rejects `0`/negative/decimal/excess/past events | Pass |
+| Ticket booking (`POST /api/events/:id/book`) | Supertest + Unit + RTL | Atomic seat decrement, `ticketPriceAtBooking` & `totalPrice` snapshot preserved, PNG QR generated (`qrCodeDataUrl`), Gmail SMTP email + in-app `BOOKING_CONFIRMED` notification + free `wa.me` Click-to-Chat link returned, rejects `0`/negative/decimal/excess/past events | Pass |
 | Concurrent bookings | Supertest (`Promise.all`) | Two concurrent 4-ticket requests on 5 remaining seats result in 1 confirmed booking (`201`), 1 rejection (`400`), and `1` seat left | Pass |
-| My Bookings (`GET /api/bookings/me`) | Supertest + Live HTTP + RTL | Returns only authenticated user's bookings with populated event info | Pass |
-| Booking cancellation (`POST /api/bookings/:id/cancel`) | Supertest + Live HTTP + RTL | Owner cancels before start (`200`), record retained as `cancelled`, seats restored once, non-owner rejected (`403`), double & concurrent cancel rejected (`400`), post-start rejected (`400`) | Pass |
+| My Bookings & Notifications (`GET /api/bookings/me`, `GET /api/notifications/me`, `PATCH /api/notifications/me/read`) | Supertest + Live HTTP + RTL | Returns user's bookings with QR/WhatsApp share controls and unread in-app notification badge/list marked read on open | Pass |
+| Booking cancellation (`POST /api/bookings/:id/cancel`) | Supertest + Live HTTP + RTL | Owner cancels before start (`200`), record retained as `cancelled`, seats restored once, cancellation email & `BOOKING_CANCELLED` notification dispatched, non-owner rejected (`403`), double & concurrent cancel rejected (`400`), post-start rejected (`400`) | Pass |
 | Route protection & UI error handling | Vitest + RTL | Unauthenticated redirected to `/login`, customer blocked from `/admin`, unified `getApiErrorMessage` helper tested | Pass |
 
 ---
@@ -104,6 +104,6 @@ Executed directly against the Express app listening on local HTTP (`127.0.0.1:50
 
 ## 8. Final Outcome
 
-- **Backend:** 7/7 suites passed (60/60 tests), 0 ESLint errors.
-- **Frontend:** 8/8 test files passed (22/22 tests), 0 ESLint errors, Vite production build succeeded.
+- **Backend:** 7/7 suites passed (59/59 tests), 0 ESLint errors.
+- **Frontend:** 8/8 test files passed (23/23 tests), 0 ESLint errors, Vite production build succeeded.
 - **Live E2E HTTP + MongoDB check:** All 12 workflow steps passed.

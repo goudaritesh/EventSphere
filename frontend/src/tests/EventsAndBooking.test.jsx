@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import { AuthProvider } from '../context/AuthContext';
+import Navbar from '../components/Navbar';
 import Events from '../pages/Events';
 import EventDetails from '../pages/EventDetails';
 import MyBookings from '../pages/MyBookings';
@@ -13,6 +14,7 @@ vi.mock('../services/api', () => ({
   default: {
     get: vi.fn(),
     post: vi.fn(),
+    patch: vi.fn(),
   },
 }));
 
@@ -97,7 +99,10 @@ describe('Events, EventDetails, and MyBookings', () => {
           totalPrice: 1000,
           status: 'confirmed',
           qrCodeDataUrl: 'data:image/png;base64,ZmFrZQ==',
-          notifications: { email: { sent: true }, whatsapp: { sent: true } },
+          notifications: {
+            email: { sent: true },
+            whatsappShareUrl: 'https://wa.me/919876543210?text=confirmed',
+          },
         },
       },
     });
@@ -126,6 +131,12 @@ describe('Events, EventDetails, and MyBookings', () => {
       await screen.findByText(/tickets booked successfully/i)
     ).toBeInTheDocument();
     expect(screen.getByAltText(/ticket qr code/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /download qr png/i })
+    ).toHaveAttribute('download', 'ticket-b1.png');
+    expect(
+      screen.getByRole('link', { name: /send ticket on whatsapp/i })
+    ).toHaveAttribute('href', 'https://wa.me/919876543210?text=confirmed');
 
     await user.clear(screen.getByLabelText(/number of tickets/i));
     await user.type(screen.getByLabelText(/number of tickets/i), '99');
@@ -176,7 +187,12 @@ describe('Events, EventDetails, and MyBookings', () => {
     localStorage.setItem('token', 'customer-jwt');
     localStorage.setItem(
       'user',
-      JSON.stringify({ id: 'u1', name: 'Ritesh', role: 'customer' })
+      JSON.stringify({
+        id: 'u1',
+        name: 'Ritesh',
+        role: 'customer',
+        whatsappNumber: '+91 9876543210',
+      })
     );
 
     api.get.mockResolvedValueOnce({
@@ -188,6 +204,7 @@ describe('Events, EventDetails, and MyBookings', () => {
             totalPrice: 1000,
             bookedAt: new Date().toISOString(),
             status: 'confirmed',
+            qrCodeDataUrl: 'data:image/png;base64,ZmFrZQ==',
             event: sampleEvent,
           },
         ],
@@ -215,6 +232,12 @@ describe('Events, EventDetails, and MyBookings', () => {
       'JavaScript Developer Conference'
     );
     expect(eventHeadings.length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('link', { name: /download qr/i })
+    ).toHaveAttribute('download', 'ticket-b-1.png');
+    expect(
+      screen.getByRole('link', { name: /send on whatsapp/i }).getAttribute('href')
+    ).toMatch(/^https:\/\/wa\.me\/919876543210\?text=/);
 
     await user.click(screen.getByRole('button', { name: /cancel booking/i }));
 
@@ -252,5 +275,50 @@ describe('Events, EventDetails, and MyBookings', () => {
     expect(
       await screen.findByText(/no ticket bookings yet/i)
     ).toBeInTheDocument();
+  });
+
+  it('shows unread in-app notifications in Navbar bell and marks them read on open', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem('token', 'customer-jwt');
+    localStorage.setItem(
+      'user',
+      JSON.stringify({ id: 'u1', name: 'Ritesh', role: 'customer' })
+    );
+
+    api.get.mockResolvedValue({
+      data: {
+        unreadCount: 1,
+        notifications: [
+          {
+            _id: 'n1',
+            type: 'BOOKING_CONFIRMED',
+            title: 'Booking Confirmed: JS Conference',
+            message: '2 ticket(s) reserved.',
+            isRead: false,
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      },
+    });
+    api.patch.mockResolvedValueOnce({ data: { success: true } });
+
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <Navbar />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('1')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /notifications/i }));
+
+    expect(
+      await screen.findByText('Booking Confirmed: JS Conference')
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(api.patch).toHaveBeenCalledWith('/notifications/me/read');
+    });
   });
 });

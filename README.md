@@ -47,7 +47,8 @@ Event ticketing platforms must maintain strict inventory consistency when multip
 - Browse all upcoming events sorted chronologically.
 - Search and filter events by `name`, `venue`, `category`, `startDate`/`endDate`, and `minPrice`/`maxPrice` (with server-side invalid-range rejection).
 - View event details, live seat availability, and total price calculation.
-- Book whole-number ticket quantities (`>= 1` and `<= availableSeats`) with immediate `confirmed` status, automatic QR code generation, and ticket delivery to registered Email and WhatsApp number.
+- Book whole-number ticket quantities (`>= 1` and `<= availableSeats`) with immediate `confirmed` status, automatic QR code generation (downloadable PNG), Gmail SMTP confirmation email, in-app notification alert, and a zero-cost WhatsApp Click-to-Chat (`wa.me`) share link.
+- Receive instant confirmation and cancellation updates in the Navbar Notification Bell (`GET /api/notifications/me`, `PATCH /api/notifications/me/read`) plus cancellation emails when cancelling before the event starts.
 - View personal booking history (`My Bookings`) with preserved booking-time price snapshots.
 - Cancel confirmed bookings before the event starts, restoring seats exactly once.
 
@@ -117,7 +118,8 @@ EventSphere/
 │   │   ├── controllers/
 │   │   │   ├── authController.js
 │   │   │   ├── bookingController.js
-│   │   │   └── eventController.js
+│   │   │   ├── eventController.js
+│   │   │   └── notificationController.js
 │   │   ├── middleware/
 │   │   │   ├── authMiddleware.js
 │   │   │   ├── errorMiddleware.js
@@ -125,17 +127,20 @@ EventSphere/
 │   │   ├── models/
 │   │   │   ├── Booking.js
 │   │   │   ├── Event.js
+│   │   │   ├── Notification.js
 │   │   │   ├── OtpVerification.js
 │   │   │   └── User.js
 │   │   ├── routes/
 │   │   │   ├── authRoutes.js
 │   │   │   ├── bookingRoutes.js
-│   │   │   └── eventRoutes.js
+│   │   │   ├── eventRoutes.js
+│   │   │   └── notificationRoutes.js
 │   │   ├── services/
 │   │   │   ├── authService.js
 │   │   │   ├── bookingService.js
 │   │   │   ├── emailService.js
 │   │   │   ├── eventService.js
+│   │   │   ├── notificationService.js
 │   │   │   └── whatsappService.js
 │   │   ├── utils/
 │   │   │   ├── AppError.js
@@ -195,7 +200,8 @@ EventSphere/
 │   │   ├── utils/
 │   │   │   ├── apiError.js
 │   │   │   ├── apiError.test.js
-│   │   │   └── formatters.js
+│   │   │   ├── formatters.js
+│   │   │   └── whatsapp.js
 │   │   ├── App.jsx
 │   │   ├── index.css
 │   │   └── main.jsx
@@ -284,7 +290,9 @@ Base URL: `http://localhost:5000/api`
 | `POST` | `/events/:id/add-seats` | Admin | Atomically add seats (`{ "seats": 50 }`) |
 | `POST` | `/events/:id/book` | Authenticated | Book tickets (`{ "tickets": 2 }`), decrements seats atomically |
 | `GET` | `/bookings/me` | Authenticated | List logged-in user's bookings with event info |
-| `POST` | `/bookings/:id/cancel` | Booking Owner | Cancel before event start and restore seats once |
+| `POST` | `/bookings/:id/cancel` | Booking Owner | Cancel before event start, restore seats once, send email & in-app alert |
+| `GET` | `/notifications/me` | Authenticated | Fetch logged-in user's in-app notifications and unread count |
+| `PATCH` | `/notifications/me/read` | Authenticated | Mark all unread notifications for the user as read |
 
 ---
 
@@ -346,10 +354,6 @@ Copy `frontend/.env.example` to `frontend/.env` (`VITE_API_URL=http://localhost:
 | `SMTP_USER` | SMTP username | `your_smtp_email@gmail.com` |
 | `SMTP_PASS` | SMTP password / app password | *(app password)* |
 | `SMTP_FROM` | Email `From` header | `EventSphere <no-reply@eventsphere.local>` |
-| `WHATSAPP_PROVIDER` | Optional WhatsApp API provider (`meta`, `twilio`, or blank to skip) | `meta` |
-| `WHATSAPP_PHONE_NUMBER_ID` | Meta WhatsApp Cloud API phone number ID | — |
-| `WHATSAPP_ACCESS_TOKEN` | Meta WhatsApp Cloud API bearer token | — |
-| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_WHATSAPP_FROM` | Twilio WhatsApp REST API credentials | — |
 
 ### Frontend (`frontend/.env`)
 | Variable | Description | Example |
@@ -408,8 +412,8 @@ npm run build
 ## Test Report
 
 All automated test suites, coverage metrics, live HTTP end-to-end checks, and bug fixes are documented in [docs/TEST_REPORT.md](docs/TEST_REPORT.md):
-- **Backend (`jest --coverage --runInBand`):** 7 suites, **60/60 tests passed**, 0 ESLint errors.
-- **Frontend (`vitest run`):** 8 test files, **22/22 tests passed**, 0 ESLint errors, `vite build` succeeded.
+- **Backend (`jest --coverage --runInBand`):** 7 suites, **59/59 tests passed**, 0 ESLint errors.
+- **Frontend (`vitest run`):** 8 test files, **23/23 tests passed**, 0 ESLint errors, `vite build` succeeded.
 - **Live HTTP + MongoDB E2E Check:** Verified full registration, login, RBAC, event creation, seat addition, search, booking, history, deletion guard (`409`), and cancellation/seat restoration (`200`).
 
 ---
@@ -460,7 +464,7 @@ Place captured UI screenshots in `screenshots/`:
 ### Personal Contribution, Review & Verification
 - Confirmed every phase plan and technology choice before implementation.
 - Reviewed all generated code, business rules, and commit diffs with Red → Green → Refactor Git history preserved and AI co-authorship trailers included.
-- Observed and verified all automated test runs (`48/48` backend, `21/21` frontend), ESLint checks, Vite production builds, and live Express + MongoDB HTTP workflow checks.
+- Observed and verified all automated test runs (`59/59` backend, `23/23` frontend), ESLint checks, Vite production builds, and live Express + MongoDB HTTP workflow checks.
 - **Challenge Resolved:** Discovered that local Windows MongoDB runs as a standalone server (`setName` undefined), which rejects `session.withTransaction()`. Reviewed and verified the `runInOptionalTransaction` fallback using atomic `findOneAndUpdate` conditional queries and compensating updates backed by concurrency tests.
 
 ### Reflection
