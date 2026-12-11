@@ -23,19 +23,35 @@ export function AuthProvider({ children }) {
     setLoading(false);
   }, []);
 
-  const login = async (credentials) => {
-    const response = await api.post('/auth/login', credentials);
-    const { user: loggedInUser, token } = response.data;
-
+  const persistSession = (loggedInUser, token) => {
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(loggedInUser));
     setUser(loggedInUser);
+  };
 
+  const login = async (credentials) => {
+    const response = await api.post('/auth/login', credentials);
+    const { user: loggedInUser, token } = response.data;
+    persistSession(loggedInUser, token);
     return loggedInUser;
   };
 
   const register = async (userData) => {
     const response = await api.post('/auth/register', userData);
+    return response.data;
+  };
+
+  const verifyOtp = async ({ email, otp }) => {
+    const response = await api.post('/auth/verify-otp', { email, otp });
+    const { user: verifiedUser, token } = response.data;
+    if (verifiedUser && token) {
+      persistSession(verifiedUser, token);
+    }
+    return response.data;
+  };
+
+  const resendOtp = async ({ email }) => {
+    const response = await api.post('/auth/resend-otp', { email });
     return response.data;
   };
 
@@ -46,7 +62,17 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        login,
+        register,
+        verifyOtp,
+        resendOtp,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

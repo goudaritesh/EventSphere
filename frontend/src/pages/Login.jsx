@@ -16,6 +16,7 @@ export default function Login() {
     password: '',
   });
   const [error, setError] = useState('');
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleChange = (event) => {
@@ -28,6 +29,7 @@ export default function Login() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
+    setNeedsVerification(false);
     setLoading(true);
 
     try {
@@ -38,6 +40,9 @@ export default function Login() {
         navigate('/events');
       }
     } catch (err) {
+      if (err?.response?.status === 403) {
+        setNeedsVerification(true);
+      }
       setError(getApiErrorMessage(err, 'Invalid credentials.'));
     } finally {
       setLoading(false);
@@ -93,6 +98,17 @@ export default function Login() {
 
             <AlertBanner variant="success" message={location.state?.message} />
             <AlertBanner variant="error" message={error} />
+            {needsVerification && (
+              <div className="text-right">
+                <Link
+                  to="/register"
+                  state={{ pendingEmail: form.email }}
+                  className="text-xs font-bold text-violet-300 underline hover:text-white"
+                >
+                  Verify email with OTP →
+                </Link>
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <label
