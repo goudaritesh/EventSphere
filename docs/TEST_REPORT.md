@@ -16,7 +16,7 @@
 
 | Suite | Command | Files / Suites | Total Tests | Passed | Failed |
 | --- | --- | --- | --- | --- | --- |
-| Backend Jest + Supertest | `npm test` / `npm run test:coverage` | 6 suites | 49 | 49 | 0 |
+| Backend Jest + Supertest | `npm test` / `npm run test:coverage` | 6 suites | 54 | 54 | 0 |
 | Frontend Vitest + RTL | `npm run test:run` | 8 files | 21 | 21 | 0 |
 | Backend ESLint | `npm run lint` | `src` + `tests` | — | 0 errors | 0 |
 | Frontend ESLint | `npm run lint` | `src` | — | 0 errors | 0 |
@@ -38,8 +38,8 @@
 | Feature | Verification Scope | Expected Result | Status |
 | --- | --- | --- | --- |
 | Health check (`GET /api/health`) | Supertest + Live HTTP | `200 OK` with `{ success: true, message }` | Pass |
-| User registration (`POST /api/auth/register`) | Supertest + Live HTTP | Customer created, password hashed (`bcrypt`), `409` on duplicate email, `400` on invalid email/short password, `role: "admin"` ignored | Pass |
-| User login (`POST /api/auth/login`) | Supertest + Live HTTP | JWT returned (`200`), `401` on wrong password or unknown email | Pass |
+| User registration & Email OTP (`POST /api/auth/register`, `/verify-otp`, `/resend-otp`) | Supertest + Live HTTP | Customer created unverified, password & 6-digit OTP bcrypt-hashed, 5-min expiry, 5-attempt lockout, 60s resend cooldown, `409` on duplicate email, `role: "admin"` ignored | Pass |
+| User login (`POST /api/auth/login`) | Supertest + Live HTTP | Unverified blocked (`403`), verified returns JWT (`200`), `401` on wrong password or unknown email | Pass |
 | Auth & role middleware (`protect`, `authorizeRoles`) | Unit tests (`authMiddleware.test.js`) | `401` when missing/invalid JWT, `403` when non-admin hits admin route | Pass |
 | Event creation & uniqueness (`POST /api/events`) | Supertest + Live HTTP | Admin creates (`201`), customer rejected (`403`), duplicate `eventCode` (case-insensitive) rejected (`409`), past date/negative values rejected (`400`) | Pass |
 | Upcoming events (`GET /api/events`) | Supertest + RTL | Past events excluded, sorted ascending by `dateTime` | Pass |
@@ -104,6 +104,6 @@ Executed directly against the Express app listening on local HTTP (`127.0.0.1:50
 
 ## 8. Final Outcome
 
-- **Backend:** 6/6 suites passed (49/49 tests), 0 ESLint errors.
+- **Backend:** 6/6 suites passed (54/54 tests), 0 ESLint errors.
 - **Frontend:** 8/8 test files passed (21/21 tests), 0 ESLint errors, Vite production build succeeded.
 - **Live E2E HTTP + MongoDB check:** All 12 workflow steps passed.

@@ -42,7 +42,7 @@ Event ticketing platforms must maintain strict inventory consistency when multip
 ## Main Features
 
 ### Customer
-- Register and log in with JWT authentication (`bcrypt` password hashing).
+- Register and verify email using a 6-digit OTP (`bcrypt`-hashed, 5-minute expiry, 5-attempt lockout, 60-second resend cooldown), then log in with JWT authentication.
 - Public registration strictly creates `customer` accounts (self-promotion to `admin` is blocked).
 - Browse all upcoming events sorted chronologically.
 - Search and filter events by `name`, `venue`, `category`, `startDate`/`endDate`, and `minPrice`/`maxPrice` (with server-side invalid-range rejection).
@@ -73,7 +73,7 @@ Event ticketing platforms must maintain strict inventory consistency when multip
 | Frontend | React 18, JavaScript (ES6+), Vite 6, Tailwind CSS 3, React Router 7, Axios, Lucide Icons |
 | Backend | Node.js, Express.js, JavaScript (ES6+) |
 | Database | MongoDB, Mongoose 8 |
-| Auth & Security | JSON Web Tokens (`jsonwebtoken`), `bcrypt`, `helmet`, `cors`, `zod` |
+| Auth & Security | JSON Web Tokens (`jsonwebtoken`), `bcrypt`, `nodemailer`, `helmet`, `cors`, `zod` |
 | Backend Testing | Jest, Supertest |
 | Frontend Testing | Vitest, React Testing Library, `jsdom` |
 | Code Quality | ESLint, Prettier |
@@ -125,6 +125,7 @@ EventSphere/
 │   │   ├── models/
 │   │   │   ├── Booking.js
 │   │   │   ├── Event.js
+│   │   │   ├── OtpVerification.js
 │   │   │   └── User.js
 │   │   ├── routes/
 │   │   │   ├── authRoutes.js
@@ -133,6 +134,7 @@ EventSphere/
 │   │   ├── services/
 │   │   │   ├── authService.js
 │   │   │   ├── bookingService.js
+│   │   │   ├── emailService.js
 │   │   │   └── eventService.js
 │   │   ├── utils/
 │   │   │   ├── AppError.js
@@ -221,7 +223,18 @@ EventSphere/
 | `email` | String | Required, unique, lowercase, trimmed |
 | `password` | String | Required, min 8 chars, `select: false`, bcrypt-hashed |
 | `role` | String | Enum `['customer', 'admin']`, default `'customer'` |
+| `isEmailVerified` | Boolean | `false` on public registration until OTP verified |
 | `createdAt` / `updatedAt` | Date | Mongoose timestamps |
+
+### `OtpVerification`
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `email` | String | Required, lowercase, trimmed, unique per `purpose` |
+| `purpose` | String | Enum `['EMAIL_VERIFICATION']` |
+| `otpHash` | String | Required, bcrypt-hashed 6-digit OTP |
+| `expiresAt` | Date | Required, 5-minute TTL index |
+| `attempts` / `maxAttempts` | Number | Max 5 failed verification attempts |
+| `lastSentAt` | Date | Enforces 60-second resend cooldown |
 
 ### `Event`
 | Field | Type | Constraints |
@@ -255,8 +268,10 @@ Base URL: `http://localhost:5000/api`
 | Method | Endpoint | Auth / Role | Description |
 | --- | --- | --- | --- |
 | `GET` | `/health` | Public | Health check (`{ success: true, message }`) |
-| `POST` | `/auth/register` | Public | Register a new customer (`role` forced to `customer`) |
-| `POST` | `/auth/login` | Public | Authenticate user and return `{ user, token }` |
+| `POST` | `/auth/register` | Public | Register a new customer (`role` forced to `customer`) and send 6-digit Email OTP |
+| `POST` | `/auth/verify-otp` | Public | Verify 6-digit Email OTP, mark user verified, and return `{ user, token }` |
+| `POST` | `/auth/resend-otp` | Public | Resend a fresh hashed 6-digit OTP (60s cooldown enforced) |
+| `POST` | `/auth/login` | Public | Authenticate verified user (`403` if email unverified) and return `{ user, token }` |
 | `GET` | `/events` | Public | List upcoming events sorted by `dateTime` |
 | `GET` | `/events/search` | Public | Filter by `name`, `venue`, `category`, `startDate`, `endDate`, `minPrice`, `maxPrice` |
 | `GET` | `/events/:id` | Public | Fetch single event details |
@@ -323,6 +338,11 @@ Copy `frontend/.env.example` to `frontend/.env` (`VITE_API_URL=http://localhost:
 | `ADMIN_NAME` | Seeded admin display name | `EventSphere Admin` |
 | `ADMIN_EMAIL` | Seeded admin email | `admin@eventsphere.local` |
 | `ADMIN_PASSWORD` | Seeded admin password (min 8 chars) | *(strong password)* |
+| `SMTP_HOST` | SMTP host for Nodemailer OTP delivery (falls back to `jsonTransport` if unset) | `smtp.gmail.com` |
+| `SMTP_PORT` | SMTP port (`465` for SSL, `587` for STARTTLS) | `587` |
+| `SMTP_USER` | SMTP username | `your_smtp_email@gmail.com` |
+| `SMTP_PASS` | SMTP password / app password | *(app password)* |
+| `SMTP_FROM` | Email `From` header | `EventSphere <no-reply@eventsphere.local>` |
 
 ### Frontend (`frontend/.env`)
 | Variable | Description | Example |
@@ -381,7 +401,7 @@ npm run build
 ## Test Report
 
 All automated test suites, coverage metrics, live HTTP end-to-end checks, and bug fixes are documented in [docs/TEST_REPORT.md](docs/TEST_REPORT.md):
-- **Backend (`jest --coverage --runInBand`):** 6 suites, **49/49 tests passed**, 0 ESLint errors.
+- **Backend (`jest --coverage --runInBand`):** 6 suites, **54/54 tests passed**, 0 ESLint errors.
 - **Frontend (`vitest run`):** 8 test files, **21/21 tests passed**, 0 ESLint errors, `vite build` succeeded.
 - **Live HTTP + MongoDB E2E Check:** Verified full registration, login, RBAC, event creation, seat addition, search, booking, history, deletion guard (`409`), and cancellation/seat restoration (`200`).
 
