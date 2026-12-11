@@ -3,6 +3,8 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 
+const authRoutes = require('./routes/authRoutes');
+
 const app = express();
 
 app.use(helmet());
@@ -21,6 +23,23 @@ app.get('/api/health', (_req, res) => {
   res.status(200).json({
     success: true,
     message: 'EventSphere API is running',
+  });
+});
+
+app.use('/api/auth', authRoutes);
+
+app.use((_req, res) => {
+  res.status(404).json({
+    success: false,
+    message: 'Route not found',
+  });
+});
+
+app.use((err, _req, res, _next) => {
+  const statusCode = err.statusCode || 500;
+  res.status(statusCode).json({
+    success: false,
+    message: statusCode === 500 ? 'Internal server error' : err.message,
   });
 });
 
