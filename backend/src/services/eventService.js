@@ -1,5 +1,6 @@
 const Event = require('../models/Event');
 const Booking = require('../models/Booking');
+const InventoryLog = require('../models/InventoryLog');
 const AppError = require('../utils/AppError');
 const assertValidObjectId = require('../utils/validateObjectId');
 const { resolveEventImageUrl } = require('../utils/eventImages');
@@ -184,7 +185,7 @@ const deleteEvent = async (eventId) => {
   return existingEvent;
 };
 
-const addEventSeats = async (eventId, seats) => {
+const addEventSeats = async (eventId, seats, adminId) => {
   assertValidObjectId(eventId, 'event ID');
 
   const event = await Event.findByIdAndUpdate(
@@ -195,6 +196,21 @@ const addEventSeats = async (eventId, seats) => {
   if (!event) {
     throw new AppError('Event not found', 404);
   }
+
+  if (adminId) {
+    const newAvailableSeats = event.availableSeats;
+    const previousAvailableSeats = Math.max(0, newAvailableSeats - seats);
+    await InventoryLog.create({
+      event: event._id,
+      admin: adminId,
+      action: 'ADD_SEATS',
+      quantity: seats,
+      previousAvailableSeats,
+      newAvailableSeats,
+      note: `Replenished ${seats} seat(s) by admin`,
+    });
+  }
+
   return event;
 };
 

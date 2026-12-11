@@ -56,7 +56,7 @@ const dispatchBookingNotifications = async ({
     event,
   });
 
-  const [emailResult] = await Promise.allSettled([
+  const tasks = [
     emailService.sendBookingTicketEmail({
       toEmail: user.email,
       name: user.name,
@@ -70,8 +70,35 @@ const dispatchBookingNotifications = async ({
       title: `Booking Confirmed: ${event.name}`,
       message: `${booking.tickets} ticket(s) reserved for ${event.name} (${event.eventCode}). Total: ₹${booking.totalPrice}.`,
       bookingId: booking._id,
+      eventId: event._id,
     }),
-  ]);
+  ];
+
+  if (event.availableSeats === 0) {
+    tasks.push(
+      notificationService.createNotification({
+        audience: 'admin',
+        type: 'SOLD_OUT',
+        title: `Event Sold Out: ${event.name}`,
+        message: `${event.name} (#${event.eventCode}) now has 0 seats remaining.`,
+        eventId: event._id,
+        bookingId: booking._id,
+      })
+    );
+  } else if (event.availableSeats <= 10) {
+    tasks.push(
+      notificationService.createNotification({
+        audience: 'admin',
+        type: 'LOW_STOCK',
+        title: `Low Ticket Stock: ${event.name}`,
+        message: `Only ${event.availableSeats} seat(s) left for ${event.name} (#${event.eventCode}).`,
+        eventId: event._id,
+        bookingId: booking._id,
+      })
+    );
+  }
+
+  const [emailResult] = await Promise.allSettled(tasks);
 
   return {
     email:

@@ -5,11 +5,21 @@ const notificationSchema = new mongoose.Schema(
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+    },
+    audience: {
+      type: String,
+      enum: ['customer', 'admin'],
+      default: 'customer',
     },
     type: {
       type: String,
-      enum: ['BOOKING_CONFIRMED', 'BOOKING_CANCELLED'],
+      enum: [
+        'BOOKING_CONFIRMED',
+        'BOOKING_CANCELLED',
+        'LOW_STOCK',
+        'SOLD_OUT',
+        'EVENT_SOON',
+      ],
       required: true,
     },
     title: {
@@ -25,6 +35,10 @@ const notificationSchema = new mongoose.Schema(
     booking: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Booking',
+    },
+    event: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Event',
     },
     isRead: {
       type: Boolean,

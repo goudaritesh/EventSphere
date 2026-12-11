@@ -86,7 +86,11 @@ const remove = async (req, res, next) => {
 
 const addSeats = async (req, res, next) => {
   try {
-    const event = await addEventSeats(req.params.id, req.body.seats);
+    const event = await addEventSeats(
+      req.params.id,
+      req.body.seats,
+      req.user?._id
+    );
     return res.status(200).json({
       success: true,
       message: 'Seats added successfully',

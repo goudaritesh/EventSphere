@@ -193,7 +193,7 @@ describe('Admin BI, Inventory, Analytics, Bookings & Customers API', () => {
       availableSeats: 0,
     });
 
-    const healthyEvent = await Event.create({
+    await Event.create({
       eventCode: 'INV03',
       name: 'JS Meetup',
       venue: 'Bengaluru Hub',
