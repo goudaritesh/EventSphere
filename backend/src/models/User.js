@@ -25,6 +25,10 @@ const userSchema = new mongoose.Schema(
       enum: ['customer', 'admin'],
       default: 'customer',
     },
+    isEmailVerified: {
+      type: Boolean,
+      default: true,
+    },
   },
   {
     timestamps: true,
