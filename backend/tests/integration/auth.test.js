@@ -86,6 +86,25 @@ describe('POST /api/auth/register', () => {
     expect(response.body.user.role).toBe('customer');
   });
 
+  it('stores an optional valid WhatsApp number and rejects malformed numbers with 400', async () => {
+    const badRes = await request(app).post('/api/auth/register').send({
+      name: 'Bad Phone',
+      email: 'badphone@example.com',
+      password: 'StrongPassword123',
+      whatsappNumber: 'not-a-phone',
+    });
+    expect(badRes.status).toBe(400);
+
+    const okRes = await request(app).post('/api/auth/register').send({
+      name: 'WhatsApp User',
+      email: 'wa@example.com',
+      password: 'StrongPassword123',
+      whatsappNumber: '+919876543210',
+    });
+    expect(okRes.status).toBe(201);
+    expect(okRes.body.user.whatsappNumber).toBe('+919876543210');
+  });
+
   it('rejects duplicate email addresses with 409', async () => {
     const user = {
       name: 'Ritesh Kumar',

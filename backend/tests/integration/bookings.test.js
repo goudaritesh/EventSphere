@@ -10,6 +10,8 @@ const app = require('../../src/app');
 const User = require('../../src/models/User');
 const Event = require('../../src/models/Event');
 const Booking = require('../../src/models/Booking');
+const emailService = require('../../src/services/emailService');
+const whatsappService = require('../../src/services/whatsappService');
 
 const TEST_DB_URI =
   process.env.MONGODB_TEST_URI || 'mongodb://127.0.0.1:27017/eventsphere_test';
@@ -50,6 +52,7 @@ beforeEach(async () => {
     email: 'customer@example.com',
     password,
     role: 'customer',
+    whatsappNumber: '+919876543210',
   });
 
   const anotherCustomer = await User.create({
@@ -77,7 +80,14 @@ afterAll(async () => {
 });
 
 describe('POST /api/events/:id/book', () => {
-  it('books tickets, stores price snapshot, and decreases available seats', async () => {
+  it('books tickets, stores price snapshot and QR code, and triggers email + WhatsApp notifications', async () => {
+    const emailSpy = jest
+      .spyOn(emailService, 'sendBookingTicketEmail')
+      .mockResolvedValue({ messageId: 'mail-1' });
+    const waSpy = jest
+      .spyOn(whatsappService, 'sendWhatsAppTicket')
+      .mockResolvedValue({ sent: true, provider: 'meta', messageId: 'wa-1' });
+
     const response = await request(app)
       .post(`/api/events/${event._id}/book`)
       .set('Authorization', `Bearer ${customerToken}`)
@@ -90,9 +100,35 @@ describe('POST /api/events/:id/book', () => {
     expect(response.body.booking.totalPrice).toBe(1000);
     expect(response.body.booking.status).toBe('confirmed');
     expect(response.body.booking.bookedAt).toBeDefined();
+    expect(response.body.booking.qrCodeDataUrl).toMatch(
+      /^data:image\/png;base64,/
+    );
+    expect(emailSpy).toHaveBeenCalledTimes(1);
+    expect(waSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        toNumber: '+919876543210',
+      })
+    );
 
     const updatedEvent = await Event.findById(event._id);
     expect(updatedEvent.availableSeats).toBe(8);
+  });
+
+  it('still confirms booking even if email or WhatsApp notification delivery fails', async () => {
+    jest
+      .spyOn(emailService, 'sendBookingTicketEmail')
+      .mockRejectedValue(new Error('SMTP offline'));
+    jest
+      .spyOn(whatsappService, 'sendWhatsAppTicket')
+      .mockRejectedValue(new Error('WhatsApp offline'));
+
+    const response = await request(app)
+      .post(`/api/events/${event._id}/book`)
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ tickets: 1 });
+
+    expect(response.status).toBe(201);
+    expect(response.body.booking.status).toBe('confirmed');
   });
 
   it('preserves the original booking price after event ticketPrice changes', async () => {
