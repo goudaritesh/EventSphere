@@ -99,6 +99,29 @@ const sendOtpEmail = async (toEmail, otp, name = 'Customer') => {
 };
 
 /**
+ * Sends a mail payload using the configured transporter and appends an
+ * Ethereal preview URL when running against test accounts.
+ */
+const deliverEmail = async (mailOptions) => {
+  const { transporter, isEthereal } = await createTransporter();
+  const from = resolveSender();
+
+  const info = await transporter.sendMail({
+    from,
+    ...mailOptions,
+  });
+
+  if (isEthereal) {
+    const previewUrl = nodemailer.getTestMessageUrl(info);
+    if (previewUrl) {
+      return { ...info, previewUrl };
+    }
+  }
+
+  return info;
+};
+
+/**
  * Sends a confirmed event ticket pass email with an inline PNG QR code.
  */
 const sendBookingTicketEmail = async ({
@@ -108,8 +131,6 @@ const sendBookingTicketEmail = async ({
   event,
   qrCodeBuffer,
 }) => {
-  const { transporter, isEthereal } = await createTransporter();
-  const from = resolveSender();
   const formattedDate = new Date(event.dateTime).toLocaleString('en-IN');
 
   const attachments = qrCodeBuffer
@@ -122,8 +143,7 @@ const sendBookingTicketEmail = async ({
       ]
     : [];
 
-  const info = await transporter.sendMail({
-    from,
+  return deliverEmail({
     to: toEmail,
     subject: `EventSphere Ticket Confirmed – ${event.name} (#${event.eventCode})`,
     text: `Hi ${name},\n\nYour booking is confirmed!\nEvent: ${event.name} (${event.eventCode})\nVenue: ${event.venue}\nDate & Time: ${formattedDate}\nTickets: ${booking.tickets}\nTotal Paid: ₹${booking.totalPrice}\nBooking ID: ${booking._id}\n\nShow the attached QR code at the venue entrance.`,
@@ -148,18 +168,42 @@ const sendBookingTicketEmail = async ({
     `,
     attachments,
   });
+};
 
-  if (isEthereal) {
-    const previewUrl = nodemailer.getTestMessageUrl(info);
-    if (previewUrl) {
-      return { ...info, previewUrl };
-    }
-  }
+/**
+ * Sends a booking cancellation confirmation email when a customer cancels tickets.
+ */
+const sendBookingCancellationEmail = async ({
+  toEmail,
+  name = 'Customer',
+  booking,
+  event,
+}) => {
+  const formattedDate = new Date(event.dateTime).toLocaleString('en-IN');
 
-  return info;
+  return deliverEmail({
+    to: toEmail,
+    subject: `EventSphere Booking Cancelled – ${event.name} (#${event.eventCode})`,
+    text: `Hi ${name},\n\nYour EventSphere booking has been cancelled and ${booking.tickets} seat(s) have been released.\nEvent: ${event.name} (${event.eventCode})\nVenue: ${event.venue}\nScheduled Date & Time: ${formattedDate}\nTickets Cancelled: ${booking.tickets}\nOriginal Amount: ₹${booking.totalPrice}\nBooking ID: ${booking._id}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
+        <h2 style="color: #0f172a; margin-bottom: 4px;">Booking Cancelled</h2>
+        <p style="color: #475569; margin-top: 0;">Hi ${name}, your tickets have been cancelled and seats restored.</p>
+        <div style="background: #f8fafc; padding: 16px; border-radius: 8px; margin: 16px 0;">
+          <p style="margin: 4px 0;"><strong>Event:</strong> ${event.name} (#${event.eventCode})</p>
+          <p style="margin: 4px 0;"><strong>Venue:</strong> ${event.venue}</p>
+          <p style="margin: 4px 0;"><strong>Scheduled Date &amp; Time:</strong> ${formattedDate}</p>
+          <p style="margin: 4px 0;"><strong>Tickets Cancelled:</strong> ${booking.tickets}</p>
+          <p style="margin: 4px 0;"><strong>Original Amount:</strong> ₹${booking.totalPrice}</p>
+          <p style="margin: 4px 0; font-family: monospace;"><strong>Booking ID:</strong> ${booking._id}</p>
+        </div>
+      </div>
+    `,
+  });
 };
 
 module.exports = {
   sendOtpEmail,
   sendBookingTicketEmail,
+  sendBookingCancellationEmail,
 };

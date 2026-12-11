@@ -7,6 +7,7 @@ const { runInOptionalTransaction } = require('../utils/transactionHelper');
 const { generateTicketQr } = require('../utils/ticketQr');
 const emailService = require('../services/emailService');
 const whatsappService = require('../services/whatsappService');
+const notificationService = require('../services/notificationService');
 
 const reserveSeatsAtomically = async (eventId, tickets, now, session) => {
   const existingEvent = await Event.findById(eventId).session(session);
@@ -44,11 +45,18 @@ const dispatchBookingNotifications = async ({
   if (!user) {
     return {
       email: { sent: false, status: 'skipped_no_user' },
-      whatsapp: { sent: false, status: 'skipped_no_user' },
+      whatsappShareUrl: null,
     };
   }
 
-  const [emailResult, whatsappResult] = await Promise.allSettled([
+  const whatsappShareUrl = whatsappService.buildWhatsAppTicketUrl({
+    toNumber: user.whatsappNumber,
+    name: user.name,
+    booking,
+    event,
+  });
+
+  const [emailResult] = await Promise.allSettled([
     emailService.sendBookingTicketEmail({
       toEmail: user.email,
       name: user.name,
@@ -56,12 +64,12 @@ const dispatchBookingNotifications = async ({
       event,
       qrCodeBuffer,
     }),
-    whatsappService.sendWhatsAppTicket({
-      toNumber: user.whatsappNumber,
-      name: user.name,
-      booking,
-      event,
-      qrCodeBuffer,
+    notificationService.createNotification({
+      userId: user._id,
+      type: 'BOOKING_CONFIRMED',
+      title: `Booking Confirmed: ${event.name}`,
+      message: `${booking.tickets} ticket(s) reserved for ${event.name} (${event.eventCode}). Total: ₹${booking.totalPrice}.`,
+      bookingId: booking._id,
     }),
   ]);
 
@@ -73,10 +81,7 @@ const dispatchBookingNotifications = async ({
             previewUrl: emailResult.value?.previewUrl || undefined,
           }
         : { sent: false, status: 'failed' },
-    whatsapp:
-      whatsappResult.status === 'fulfilled'
-        ? whatsappResult.value
-        : { sent: false, status: 'failed' },
+    whatsappShareUrl,
   };
 };
 
@@ -160,57 +165,80 @@ const getMyBookings = async (userId) => {
 const cancelBooking = async (bookingId, userId) => {
   assertValidObjectId(bookingId, 'booking ID');
 
-  return runInOptionalTransaction(async (session) => {
-    const booking = await Booking.findById(bookingId).session(session);
-    if (!booking) {
-      throw new AppError('Booking not found', 404);
-    }
-
-    if (booking.user.toString() !== userId.toString()) {
-      throw new AppError("You cannot cancel another user's booking", 403);
-    }
-
-    if (booking.status === 'cancelled') {
-      throw new AppError('Booking has already been cancelled', 400);
-    }
-
-    const event = await Event.findById(booking.event).session(session);
-    if (!event) {
-      throw new AppError('Associated event not found', 404);
-    }
-
-    if (event.dateTime <= new Date()) {
-      throw new AppError('Cannot cancel after the event has started', 400);
-    }
-
-    const updatedBooking = await Booking.findOneAndUpdate(
-      { _id: bookingId, user: userId, status: 'confirmed' },
-      { $set: { status: 'cancelled' } },
-      { new: true, session }
-    );
-
-    if (!updatedBooking) {
-      throw new AppError('Booking has already been cancelled', 400);
-    }
-
-    try {
-      await Event.updateOne(
-        { _id: event._id },
-        { $inc: { availableSeats: booking.tickets } },
-        session ? { session } : {}
-      );
-    } catch (error) {
-      if (!session) {
-        await Booking.updateOne(
-          { _id: bookingId },
-          { $set: { status: 'confirmed' } }
-        );
+  const { updatedBooking, cancelledEvent } = await runInOptionalTransaction(
+    async (session) => {
+      const booking = await Booking.findById(bookingId).session(session);
+      if (!booking) {
+        throw new AppError('Booking not found', 404);
       }
-      throw error;
-    }
 
-    return updatedBooking;
-  });
+      if (booking.user.toString() !== userId.toString()) {
+        throw new AppError("You cannot cancel another user's booking", 403);
+      }
+
+      if (booking.status === 'cancelled') {
+        throw new AppError('Booking has already been cancelled', 400);
+      }
+
+      const event = await Event.findById(booking.event).session(session);
+      if (!event) {
+        throw new AppError('Associated event not found', 404);
+      }
+
+      if (event.dateTime <= new Date()) {
+        throw new AppError('Cannot cancel after the event has started', 400);
+      }
+
+      const cancelledBooking = await Booking.findOneAndUpdate(
+        { _id: bookingId, user: userId, status: 'confirmed' },
+        { $set: { status: 'cancelled' } },
+        { new: true, session }
+      );
+
+      if (!cancelledBooking) {
+        throw new AppError('Booking has already been cancelled', 400);
+      }
+
+      try {
+        await Event.updateOne(
+          { _id: event._id },
+          { $inc: { availableSeats: booking.tickets } },
+          session ? { session } : {}
+        );
+      } catch (error) {
+        if (!session) {
+          await Booking.updateOne(
+            { _id: bookingId },
+            { $set: { status: 'confirmed' } }
+          );
+        }
+        throw error;
+      }
+
+      return { updatedBooking: cancelledBooking, cancelledEvent: event };
+    }
+  );
+
+  const user = await User.findById(userId).select('name email');
+  if (user) {
+    await Promise.allSettled([
+      emailService.sendBookingCancellationEmail({
+        toEmail: user.email,
+        name: user.name,
+        booking: updatedBooking,
+        event: cancelledEvent,
+      }),
+      notificationService.createNotification({
+        userId: user._id,
+        type: 'BOOKING_CANCELLED',
+        title: `Booking Cancelled: ${cancelledEvent.name}`,
+        message: `${updatedBooking.tickets} ticket(s) cancelled for ${cancelledEvent.name}. Seats have been restored.`,
+        bookingId: updatedBooking._id,
+      }),
+    ]);
+  }
+
+  return updatedBooking;
 };
 
 module.exports = {
