@@ -16,20 +16,20 @@
 
 | Suite | Command | Files / Suites | Total Tests | Passed | Failed |
 | --- | --- | --- | --- | --- | --- |
-| Backend Jest + Supertest | `npm test` / `npm run test:coverage` | 7 suites | 59 | 59 | 0 |
-| Frontend Vitest + RTL | `npm run test:run` | 8 files | 23 | 23 | 0 |
+| Backend Jest + Supertest | `npm test` / `npm run test:coverage` | 7 suites | 62 | 62 | 0 |
+| Frontend Vitest + RTL | `npm run test:run` | 8 files | 24 | 24 | 0 |
 | Backend ESLint | `npm run lint` | `src` + `tests` | — | 0 errors | 0 |
 | Frontend ESLint | `npm run lint` | `src` | — | 0 errors | 0 |
 | Frontend Production Build | `npm run build` | `vite build` | — | Passed | 0 |
 
 ### Backend Coverage (`jest --coverage --runInBand`)
 
-- **All files:** `86.37%` Statements | `67.33%` Branches | `87.5%` Functions | `86.4%` Lines
+- **All files:** `85.32%` Statements | `63.12%` Branches | `85.71%` Functions | `85.31%` Lines
 - **Models (`Booking.js`, `Event.js`, `Notification.js`, `OtpVerification.js`, `User.js`):** `100%` Statements / `100%` Lines
 - **Routes (`authRoutes.js`, `bookingRoutes.js`, `eventRoutes.js`, `notificationRoutes.js`):** `100%` Statements / `100%` Lines
-- **Validators (`authValidator.js`, `bookingValidator.js`, `eventValidator.js`):** `100%` Statements / `100%` Lines
+- **Validators (`authValidator.js`, `bookingValidator.js`, `eventValidator.js`):** `95.65%` Statements / `95.65%` Lines
 - **Controllers:** `90.9%` Statements / `90.9%` Lines
-- **Services (`authService.js`, `bookingService.js`, `emailService.js`, `eventService.js`, `notificationService.js`, `whatsappService.js`):** `85.92%` Statements / `85.79%` Lines
+- **Services (`authService.js`, `bookingService.js`, `emailService.js`, `eventService.js`, `notificationService.js`, `whatsappService.js`):** `85.26%` Statements / `85.13%` Lines
 
 ---
 
@@ -42,9 +42,9 @@
 | User login (`POST /api/auth/login`) | Supertest + Live HTTP | Unverified blocked (`403`), verified returns JWT (`200`), `401` on wrong password or unknown email | Pass |
 | Auth & role middleware (`protect`, `authorizeRoles`) | Unit tests (`authMiddleware.test.js`) | `401` when missing/invalid JWT, `403` when non-admin hits admin route | Pass |
 | Event creation & uniqueness (`POST /api/events`) | Supertest + Live HTTP | Admin creates (`201`), customer rejected (`403`), duplicate `eventCode` (case-insensitive) rejected (`409`), past date/negative values rejected (`400`) | Pass |
-| Upcoming events (`GET /api/events`) | Supertest + RTL | Past events excluded, sorted ascending by `dateTime` | Pass |
-| Event search & filters (`GET /api/events/search`) | Supertest + Live HTTP + RTL | Filters by `name`, `venue`, `category`, `startDate`/`endDate`, `minPrice`/`maxPrice`; invalid ranges rejected (`400`) | Pass |
-| Event details (`GET /api/events/:id`) | Supertest + Live HTTP + RTL | Returns event (`200`), rejects invalid ObjectId (`400`) and missing ID (`404`) | Pass |
+| Upcoming events (`GET /api/events`) | Supertest + RTL | Requires JWT (`401` if unauthenticated), past events excluded, sorted ascending by `dateTime` | Pass |
+| Event search & filters (`GET /api/events/search`) | Supertest + Live HTTP + RTL | Requires JWT (`401` if unauthenticated), filters by `name`, `venue`, `category`, `startDate`/`endDate`, `minPrice`/`maxPrice`; invalid ranges rejected (`400`) | Pass |
+| Event details (`GET /api/events/:id`) | Supertest + Live HTTP + RTL | Requires JWT (`401` if unauthenticated), returns event (`200`), rejects invalid ObjectId (`400`) and missing ID (`404`) | Pass |
 | Event update (`PUT /api/events/:id`) | Supertest + RTL | Admin updates fields (`200`), duplicate `eventCode` rejected (`409`), frontend omits `availableSeats` on edit | Pass |
 | Event deletion (`DELETE /api/events/:id`) | Supertest + Live HTTP + RTL | Admin deletes event without bookings (`200`); `409` returned if booking history exists | Pass |
 | Add seats (`POST /api/events/:id/add-seats`) | Supertest + Live HTTP + RTL | Atomic `$inc` increases seats (`200`), rejects `<= 0` seats (`400`) | Pass |
@@ -104,6 +104,6 @@ Executed directly against the Express app listening on local HTTP (`127.0.0.1:50
 
 ## 8. Final Outcome
 
-- **Backend:** 7/7 suites passed (59/59 tests), 0 ESLint errors.
-- **Frontend:** 8/8 test files passed (23/23 tests), 0 ESLint errors, Vite production build succeeded.
+- **Backend:** 7/7 suites passed (62/62 tests), 0 ESLint errors.
+- **Frontend:** 8/8 test files passed (24/24 tests), 0 ESLint errors, Vite production build succeeded.
 - **Live E2E HTTP + MongoDB check:** All 12 workflow steps passed.

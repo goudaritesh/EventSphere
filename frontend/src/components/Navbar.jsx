@@ -100,15 +100,17 @@ export default function Navbar() {
           </Link>
 
           <nav className="hidden items-center gap-1 md:flex">
-            <NavLink to="/events" className={navLinkClass}>
-              <CalendarDays className="h-4 w-4" />
-              <span>Upcoming Events</span>
-            </NavLink>
             {user && (
-              <NavLink to="/my-bookings" className={navLinkClass}>
-                <BookmarkCheck className="h-4 w-4" />
-                <span>My Bookings</span>
-              </NavLink>
+              <>
+                <NavLink to="/events" className={navLinkClass}>
+                  <CalendarDays className="h-4 w-4" />
+                  <span>Upcoming Events</span>
+                </NavLink>
+                <NavLink to="/my-bookings" className={navLinkClass}>
+                  <BookmarkCheck className="h-4 w-4" />
+                  <span>My Bookings</span>
+                </NavLink>
+              </>
             )}
             {user?.role === 'admin' && (
               <NavLink to="/admin" className={navLinkClass}>
@@ -232,23 +234,25 @@ export default function Navbar() {
       {menuOpen && (
         <div className="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
           <nav className="flex flex-col gap-1">
-            <NavLink
-              to="/events"
-              onClick={() => setMenuOpen(false)}
-              className={navLinkClass}
-            >
-              <CalendarDays className="h-4 w-4" />
-              <span>Upcoming Events</span>
-            </NavLink>
             {user && (
-              <NavLink
-                to="/my-bookings"
-                onClick={() => setMenuOpen(false)}
-                className={navLinkClass}
-              >
-                <BookmarkCheck className="h-4 w-4" />
-                <span>My Bookings</span>
-              </NavLink>
+              <>
+                <NavLink
+                  to="/events"
+                  onClick={() => setMenuOpen(false)}
+                  className={navLinkClass}
+                >
+                  <CalendarDays className="h-4 w-4" />
+                  <span>Upcoming Events</span>
+                </NavLink>
+                <NavLink
+                  to="/my-bookings"
+                  onClick={() => setMenuOpen(false)}
+                  className={navLinkClass}
+                >
+                  <BookmarkCheck className="h-4 w-4" />
+                  <span>My Bookings</span>
+                </NavLink>
+              </>
             )}
             {user?.role === 'admin' && (
               <NavLink

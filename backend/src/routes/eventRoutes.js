@@ -20,10 +20,10 @@ const { createBookingSchema } = require('../validators/bookingValidator');
 
 const router = express.Router();
 
-// Public routes (declare /search before /:id to avoid route parameter collision)
-router.get('/', getAll);
-router.get('/search', search);
-router.get('/:id', getOne);
+// Protected read routes (declare /search before /:id to avoid route parameter collision)
+router.get('/', protect, getAll);
+router.get('/search', protect, search);
+router.get('/:id', protect, getOne);
 
 // Admin-only routes
 router.post(

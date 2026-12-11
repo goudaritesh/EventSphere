@@ -18,10 +18,10 @@ function AppRoutes() {
         <Route path="/" element={<Navigate to="/events" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/events" element={<Events />} />
-        <Route path="/events/:id" element={<EventDetails />} />
 
         <Route element={<ProtectedRoute />}>
+          <Route path="/events" element={<Events />} />
+          <Route path="/events/:id" element={<EventDetails />} />
           <Route path="/my-bookings" element={<MyBookings />} />
         </Route>
 
