@@ -9,12 +9,14 @@ const jwt = require('jsonwebtoken');
 const app = require('../../src/app');
 const User = require('../../src/models/User');
 const Event = require('../../src/models/Event');
+const Booking = require('../../src/models/Booking');
 
 const TEST_DB_URI =
   process.env.MONGODB_TEST_URI || 'mongodb://127.0.0.1:27017/eventsphere_test';
 
 let adminToken;
 let customerToken;
+let customerId;
 
 const futureDate = (daysAhead = 30) =>
   new Date(Date.now() + daysAhead * 24 * 60 * 60 * 1000).toISOString();
@@ -55,6 +57,7 @@ beforeEach(async () => {
     password,
     role: 'customer',
   });
+  customerId = customer._id;
 
   adminToken = jwt.sign(
     { userId: admin._id.toString(), role: admin.role },
@@ -332,6 +335,25 @@ describe('DELETE /api/events/:id', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     expect(ok.status).toBe(200);
     expect(await Event.findById(event._id)).toBeNull();
+  });
+
+  it('prevents deleting an event that has booking history with 409', async () => {
+    const event = await Event.create(baseEventData());
+    await Booking.create({
+      user: customerId,
+      event: event._id,
+      tickets: 1,
+      ticketPriceAtBooking: 500,
+      totalPrice: 500,
+      status: 'confirmed',
+    });
+
+    const response = await request(app)
+      .delete(`/api/events/${event._id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(response.status).toBe(409);
+    expect(await Event.findById(event._id)).not.toBeNull();
   });
 });
 
