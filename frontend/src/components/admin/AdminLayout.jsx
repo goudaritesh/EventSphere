@@ -32,7 +32,7 @@ export default function AdminLayout() {
         onClose={() => setSidebarOpen(false)}
       />
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 lg:pl-64">
         <Outlet />
       </div>
     </div>

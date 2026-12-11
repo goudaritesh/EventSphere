@@ -93,7 +93,7 @@ export default function AdminSidebar({ mobileOpen, onClose }) {
 
   return (
     <>
-      <aside className="hidden w-64 shrink-0 overflow-hidden rounded-3xl border border-slate-800 shadow-lg lg:sticky lg:top-[5.25rem] lg:block lg:h-[calc(100vh-6.5rem)] lg:self-start">
+      <aside className="hidden lg:fixed lg:bottom-0 lg:left-0 lg:top-[65px] lg:z-30 lg:block lg:w-64 overflow-hidden border-r border-slate-800 bg-slate-950 shadow-xl">
         {content}
       </aside>
 
