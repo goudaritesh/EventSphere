@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import AlertBanner from '../components/AlertBanner';
-import Tilt3D from '../components/Tilt3D';
 import { getApiErrorMessage } from '../utils/apiError';
 
 export default function Register() {
@@ -118,229 +117,227 @@ export default function Register() {
 
   return (
     <div className="mx-auto flex min-h-[76vh] max-w-5xl items-center justify-center">
-      <Tilt3D intensity={5} className="w-full">
-        <div className="grid w-full overflow-hidden rounded-3xl border border-white/15 bg-[#14121F]/90 shadow-2xl backdrop-blur-2xl md:grid-cols-2">
-          <div className="hidden flex-col justify-between bg-gradient-to-br from-fuchsia-700/75 via-violet-800/75 to-[#110E1D] p-10 text-white md:flex">
-            <div className="flex items-center gap-2.5 text-lg font-extrabold">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 backdrop-blur">
-                <Ticket className="h-5 w-5" />
-              </span>
-              <span>EventSphere</span>
-            </div>
-
-            <div className="space-y-4">
-              <h2 className="text-3xl font-extrabold leading-tight">
-                Create your free pass to live events everywhere.
-              </h2>
-              <p className="text-sm text-indigo-100/85">
-                Join attendees discovering concerts, workshops, and tournaments
-                with zero booking surprises.
-              </p>
-              <ul className="space-y-2.5 pt-2 text-xs font-medium text-indigo-100">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-300" />
-                  Verified email OTP security at signup
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-300" />
-                  One-click ticket cancellation before event start
-                </li>
-              </ul>
-            </div>
-
-            <p className="text-xs text-violet-200/70">
-              Takes less than 30 seconds
-            </p>
+      <div className="grid w-full overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg md:grid-cols-2">
+        <div className="hidden flex-col justify-between bg-slate-900 bg-craft-grid p-10 text-white md:flex">
+          <div className="flex items-center gap-2.5 text-lg font-extrabold">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
+              <Ticket className="h-5 w-5" />
+            </span>
+            <span>EventSphere</span>
           </div>
 
-          {step === 'register' ? (
-            <form onSubmit={handleRegisterSubmit} className="space-y-5 p-8 sm:p-10">
-              <div className="space-y-1">
-                <h1 className="text-2xl font-extrabold text-white">
-                  Create Account
-                </h1>
-                <p className="text-sm text-slate-400">
-                  Join EventSphere and verify your email via OTP.
-                </p>
-              </div>
+          <div className="space-y-4">
+            <h2 className="text-3xl font-extrabold leading-tight">
+              Join EventSphere in seconds.
+            </h2>
+            <p className="text-sm text-slate-300">
+              Create your customer account, verify via 6-digit Email OTP, and
+              book live events with full seat transparency.
+            </p>
+            <ul className="space-y-2.5 pt-2 text-xs font-medium text-slate-200">
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                Verified email OTP security at signup
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                One-click ticket cancellation before event start
+              </li>
+            </ul>
+          </div>
 
-              <AlertBanner variant="error" message={error} />
+          <p className="text-xs text-slate-400">
+            Protected by bcrypt & JWT
+          </p>
+        </div>
 
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="name"
-                  className="block text-sm font-semibold text-slate-300"
-                >
-                  Full Name
-                </label>
-                <div className="relative">
-                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    id="name"
-                    name="name"
-                    type="text"
-                    value={form.name}
-                    onChange={handleChange}
-                    required
-                    placeholder="Ritesh Kumar"
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.05] pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-violet-500 focus:bg-white/[0.08]"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="email"
-                  className="block text-sm font-semibold text-slate-300"
-                >
-                  Email
-                </label>
-                <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    id="email"
-                    name="email"
-                    type="email"
-                    value={form.email}
-                    onChange={handleChange}
-                    required
-                    placeholder="ritesh@example.com"
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.05] pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-violet-500 focus:bg-white/[0.08]"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="password"
-                  className="block text-sm font-semibold text-slate-300"
-                >
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    id="password"
-                    name="password"
-                    type="password"
-                    minLength={8}
-                    value={form.password}
-                    onChange={handleChange}
-                    required
-                    placeholder="Minimum 8 characters"
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.05] pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-violet-500 focus:bg-white/[0.08]"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-violet-600/30 transition hover:from-violet-500 hover:to-fuchsia-500 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {loading ? 'Sending OTP...' : 'Register'}
-              </button>
-
-              <p className="text-center text-sm text-slate-400">
-                Already have an account?{' '}
-                <Link
-                  to="/login"
-                  className="font-bold text-violet-400 hover:text-violet-300"
-                >
-                  Login
-                </Link>
+        {step === 'register' ? (
+          <form onSubmit={handleRegisterSubmit} className="space-y-5 p-8 sm:p-10">
+            <div className="space-y-1">
+              <h1 className="text-2xl font-extrabold text-slate-900">
+                Create Account
+              </h1>
+              <p className="text-sm text-slate-500">
+                Join EventSphere and verify your email via OTP.
               </p>
-            </form>
-          ) : (
-            <form onSubmit={handleVerifyOtp} className="space-y-5 p-8 sm:p-10">
-              <div className="space-y-1">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/20 px-3 py-1 text-xs font-bold text-violet-300">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Email Verification
-                </span>
-                <h1 className="pt-2 text-2xl font-extrabold text-white">
-                  Verify Your Email
-                </h1>
-                <p className="text-sm text-slate-400">
-                  Enter the 6-digit code sent to{' '}
-                  <strong className="text-white">{pendingEmail}</strong>. Code
-                  expires in 5 minutes.
-                </p>
-              </div>
+            </div>
 
-              <AlertBanner variant="success" message={successMessage} />
-              <AlertBanner variant="error" message={error} />
-              {previewUrl && (
-                <div className="rounded-xl border border-amber-400/30 bg-amber-500/15 px-4 py-2.5 text-xs text-amber-200">
-                  SMTP not configured locally —{' '}
-                  <a
-                    href={previewUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-bold underline hover:text-white"
-                  >
-                    Open Ethereal Email Preview
-                  </a>
-                </div>
-              )}
+            <AlertBanner variant="error" message={error} />
 
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="otp"
-                  className="block text-sm font-semibold text-slate-300"
-                >
-                  Verification Code (OTP)
-                </label>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="name"
+                className="block text-sm font-semibold text-slate-700"
+              >
+                Full Name
+              </label>
+              <div className="relative">
+                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
-                  id="otp"
-                  name="otp"
+                  id="name"
+                  name="name"
                   type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  pattern="\d{6}"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
+                  value={form.name}
+                  onChange={handleChange}
                   required
-                  placeholder="123456"
-                  className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-center font-mono text-2xl font-bold tracking-[0.4em] text-white placeholder-slate-600 outline-none transition focus:border-violet-500"
+                  placeholder="Ritesh Kumar"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
                 />
               </div>
+            </div>
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-violet-600/30 transition hover:from-violet-500 hover:to-fuchsia-500 disabled:cursor-not-allowed disabled:opacity-60"
+            <div className="space-y-1.5">
+              <label
+                htmlFor="email"
+                className="block text-sm font-semibold text-slate-700"
               >
-                {loading ? 'Verifying...' : 'Verify Email'}
+                Email
+              </label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  value={form.email}
+                  onChange={handleChange}
+                  required
+                  placeholder="ritesh@example.com"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="password"
+                className="block text-sm font-semibold text-slate-700"
+              >
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  minLength={8}
+                  value={form.password}
+                  onChange={handleChange}
+                  required
+                  placeholder="Minimum 8 characters"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading ? 'Sending OTP...' : 'Register'}
+            </button>
+
+            <p className="text-center text-sm text-slate-500">
+              Already have an account?{' '}
+              <Link
+                to="/login"
+                className="font-bold text-indigo-600 hover:text-indigo-700"
+              >
+                Login
+              </Link>
+            </p>
+          </form>
+        ) : (
+          <form onSubmit={handleVerifyOtp} className="space-y-5 p-8 sm:p-10">
+            <div className="space-y-1">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Email Verification
+              </span>
+              <h1 className="pt-2 text-2xl font-extrabold text-slate-900">
+                Verify Your Email
+              </h1>
+              <p className="text-sm text-slate-500">
+                Enter the 6-digit code sent to{' '}
+                <strong className="text-slate-900">{pendingEmail}</strong>. Code
+                expires in 5 minutes.
+              </p>
+            </div>
+
+            <AlertBanner variant="success" message={successMessage} />
+            <AlertBanner variant="error" message={error} />
+            {previewUrl && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+                SMTP not configured locally —{' '}
+                <a
+                  href={previewUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-bold underline hover:text-amber-950"
+                >
+                  Open Ethereal Email Preview
+                </a>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="otp"
+                className="block text-sm font-semibold text-slate-700"
+              >
+                Verification Code (OTP)
+              </label>
+              <input
+                id="otp"
+                name="otp"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                pattern="\d{6}"
+                value={otp}
+                onChange={(e) => setOtp(e.target.value)}
+                required
+                placeholder="123456"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center font-mono text-2xl font-bold tracking-[0.4em] text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading ? 'Verifying...' : 'Verify Email'}
+            </button>
+
+            <div className="flex items-center justify-between pt-1 text-xs">
+              <button
+                type="button"
+                disabled={loading || cooldown > 0}
+                onClick={handleResendOtp}
+                className="inline-flex items-center gap-1.5 font-semibold text-indigo-600 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
               </button>
 
-              <div className="flex items-center justify-between pt-1 text-xs">
-                <button
-                  type="button"
-                  disabled={loading || cooldown > 0}
-                  onClick={handleResendOtp}
-                  className="inline-flex items-center gap-1.5 font-semibold text-violet-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStep('register');
-                    setError('');
-                    setSuccessMessage('');
-                  }}
-                  className="font-semibold text-slate-400 hover:text-white"
-                >
-                  Change email
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-      </Tilt3D>
+              <button
+                type="button"
+                onClick={() => {
+                  setStep('register');
+                  setError('');
+                  setSuccessMessage('');
+                }}
+                className="font-semibold text-slate-500 hover:text-slate-900"
+              >
+                Change email
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
     </div>
   );
 }

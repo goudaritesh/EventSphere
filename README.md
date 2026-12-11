@@ -166,10 +166,9 @@ EventSphere/
 │   │   ├── components/
 │   │   │   ├── AlertBanner.jsx
 │   │   │   ├── EventCard.jsx
+│   │   │   ├── Navbar.jsx
 │   │   │   ├── ProtectedRoute.jsx
-│   │   │   ├── ProtectedRoute.test.jsx
-│   │   │   ├── Sidebar.jsx
-│   │   │   └── Tilt3D.jsx
+│   │   │   └── ProtectedRoute.test.jsx
 │   │   ├── context/
 │   │   │   ├── AuthContext.jsx
 │   │   │   └── AuthContext.test.jsx
@@ -402,7 +401,7 @@ npm run build
 
 All automated test suites, coverage metrics, live HTTP end-to-end checks, and bug fixes are documented in [docs/TEST_REPORT.md](docs/TEST_REPORT.md):
 - **Backend (`jest --coverage --runInBand`):** 6 suites, **54/54 tests passed**, 0 ESLint errors.
-- **Frontend (`vitest run`):** 8 test files, **21/21 tests passed**, 0 ESLint errors, `vite build` succeeded.
+- **Frontend (`vitest run`):** 8 test files, **22/22 tests passed**, 0 ESLint errors, `vite build` succeeded.
 - **Live HTTP + MongoDB E2E Check:** Verified full registration, login, RBAC, event creation, seat addition, search, booking, history, deletion guard (`409`), and cancellation/seat restoration (`200`).
 
 ---
@@ -448,7 +447,7 @@ Place captured UI screenshots in `screenshots/`:
 ### How AI Assisted
 - Translating business rules (atomic seat locking, booking-time price snapshots, owner-only cancellation, booking-history delete protection) into Supertest integration tests and Vitest component tests.
 - Designing `transactionHelper.js` so booking and cancellation work atomically on both standalone local MongoDB and replica-set deployments.
-- Building the Tailwind CSS dark glassmorphic bento UI, 3D tilt/floating pass animations, and unified `getApiErrorMessage` error handling.
+- Building a clean, executive Tailwind CSS interface with sorting, pagination, ticket-stub booking cards, and unified `getApiErrorMessage` error handling.
 
 ### Personal Contribution, Review & Verification
 - Confirmed every phase plan and technology choice before implementation.

@@ -1,160 +1,157 @@
 import { Link } from 'react-router-dom';
-import { Calendar, MapPin, Users, ArrowRight } from 'lucide-react';
-import Tilt3D from './Tilt3D';
+import { Calendar, MapPin, Users, ArrowUpRight } from 'lucide-react';
 import { formatCurrency, formatDateTime } from '../utils/formatters';
 
-const CATEGORY_ART = {
-  Concert: 'from-rose-600/90 via-fuchsia-700/85 to-purple-900',
-  Conference: 'from-indigo-600/90 via-violet-700/85 to-slate-900',
-  Sports: 'from-emerald-600/90 via-teal-700/85 to-cyan-950',
-  Theatre: 'from-amber-600/90 via-orange-700/85 to-rose-950',
-  Technology: 'from-sky-600/90 via-indigo-700/85 to-violet-950',
-  Other: 'from-slate-700/90 via-violet-800/85 to-slate-950',
+const CATEGORY_STYLES = {
+  Concert: {
+    bar: 'bg-rose-500',
+    pill: 'bg-rose-50 text-rose-700 ring-rose-200',
+  },
+  Conference: {
+    bar: 'bg-indigo-600',
+    pill: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
+  },
+  Sports: {
+    bar: 'bg-emerald-600',
+    pill: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  },
+  Theatre: {
+    bar: 'bg-amber-500',
+    pill: 'bg-amber-50 text-amber-800 ring-amber-200',
+  },
+  Technology: {
+    bar: 'bg-sky-600',
+    pill: 'bg-sky-50 text-sky-700 ring-sky-200',
+  },
+  Other: {
+    bar: 'bg-slate-600',
+    pill: 'bg-slate-100 text-slate-700 ring-slate-200',
+  },
 };
 
 export default function EventCard({ event }) {
   const isSoldOut = event.availableSeats <= 0;
   const hasStarted = new Date(event.dateTime) <= new Date();
   const isLowSeats = !isSoldOut && event.availableSeats <= 10;
-  const artGradient = CATEGORY_ART[event.category] || CATEGORY_ART.Other;
+  const style = CATEGORY_STYLES[event.category] || CATEGORY_STYLES.Other;
 
   const eventDate = event.dateTime ? new Date(event.dateTime) : null;
   const monthLabel = eventDate
-    ? eventDate.toLocaleString('en-US', { month: 'short' })
+    ? eventDate.toLocaleString('en-US', { month: 'short' }).toUpperCase()
     : '';
   const dayLabel = eventDate ? eventDate.getDate() : '';
 
-  const capacityBarPercent = isSoldOut
+  const barWidth = isSoldOut
     ? 0
-    : Math.min(100, Math.max(12, Math.round((event.availableSeats / 150) * 100)));
+    : Math.min(100, Math.max(10, Math.round((event.availableSeats / 200) * 100)));
 
   return (
-    <Tilt3D intensity={8}>
-      <article className="group flex h-full flex-col justify-between overflow-hidden rounded-3xl border border-white/10 bg-[#14121F]/90 p-3 shadow-xl shadow-black/30 backdrop-blur-xl transition-colors hover:border-violet-400/40">
-        <div>
-          <div
-            className={`relative h-44 overflow-hidden rounded-2xl bg-gradient-to-br ${artGradient} p-4`}
-          >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/15 blur-2xl transition-transform duration-500 group-hover:scale-125"
-            />
+    <article className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg hover:shadow-slate-900/5">
+      <div>
+        <div className={`h-1.5 w-full ${style.bar}`} />
 
-            <div className="relative z-10 flex items-start justify-between">
+        <div className="p-5 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md ${
-                  hasStarted
-                    ? 'bg-slate-900/70 text-slate-300'
-                    : isSoldOut
-                      ? 'bg-rose-500/80 text-white'
-                      : 'bg-emerald-500/90 text-slate-950'
-                }`}
+                className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${style.pill}`}
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                {hasStarted
-                  ? 'Ended'
-                  : isSoldOut
-                    ? 'Sold Out'
-                    : 'Live • Selling'}
+                {event.category}
               </span>
-
-              {eventDate && (
-                <div className="flex h-12 w-12 flex-col items-center justify-center rounded-full bg-white/95 text-center shadow-lg">
-                  <span className="text-xs font-extrabold leading-none text-slate-900">
-                    {dayLabel}
-                  </span>
-                  <span className="text-[10px] font-bold uppercase text-violet-700">
-                    {monthLabel}
-                  </span>
-                </div>
-              )}
+              <span className="font-mono text-[11px] font-semibold text-slate-400">
+                #{event.eventCode}
+              </span>
             </div>
 
-            <div className="absolute inset-x-3 bottom-3 z-10 flex items-center justify-between gap-2 rounded-2xl border border-white/20 bg-black/45 px-3.5 py-2.5 backdrop-blur-md">
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-violet-300">
-                  {event.category} · #{event.eventCode}
-                </p>
-                <p className="truncate text-xs font-semibold text-white">
-                  {event.venue}
-                </p>
+            {eventDate && (
+              <div className="flex shrink-0 flex-col items-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-center">
+                <span className="text-[10px] font-bold tracking-wider text-indigo-600">
+                  {monthLabel}
+                </span>
+                <span className="text-sm font-extrabold leading-tight text-slate-900">
+                  {dayLabel}
+                </span>
               </div>
-              <span className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-slate-950 shadow">
-                {formatCurrency(event.ticketPrice)}
+            )}
+          </div>
+
+          <h2 className="text-lg font-bold leading-snug text-slate-900 line-clamp-2 group-hover:text-indigo-600 transition-colors">
+            {event.name}
+          </h2>
+
+          <div className="space-y-2 text-sm text-slate-600">
+            <div className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
+              <span className="truncate font-medium text-slate-700">
+                {event.venue}
               </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
+              <span>{formatDateTime(event.dateTime)}</span>
             </div>
           </div>
 
-          <div className="space-y-3 px-2.5 pt-4 pb-3">
-            <h2 className="text-lg font-extrabold leading-snug text-white line-clamp-2 group-hover:text-violet-300 transition-colors">
-              {event.name}
-            </h2>
-
-            <div className="space-y-2 text-xs text-slate-400">
-              <div className="flex items-center gap-2">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-violet-400" />
-                <span className="truncate">{event.venue}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Calendar className="h-3.5 w-3.5 shrink-0 text-violet-400" />
-                <span>{formatDateTime(event.dateTime)}</span>
-              </div>
+          <div className="space-y-1.5 pt-1">
+            <div className="flex items-center justify-between text-xs">
+              <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
+                <Users className="h-3.5 w-3.5 text-slate-400" />
+                {hasStarted ? (
+                  <span className="font-semibold text-slate-500">
+                    Event started
+                  </span>
+                ) : isSoldOut ? (
+                  <span className="font-bold text-rose-600">Sold out</span>
+                ) : isLowSeats ? (
+                  <span className="font-bold text-amber-600">
+                    Only {event.availableSeats} seats left
+                  </span>
+                ) : (
+                  <span>
+                    <strong className="font-bold text-slate-900">
+                      {event.availableSeats}
+                    </strong>{' '}
+                    seats available
+                  </span>
+                )}
+              </span>
             </div>
-
-            <div className="space-y-1.5 pt-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="inline-flex items-center gap-1.5 text-slate-400">
-                  <Users className="h-3.5 w-3.5 text-violet-400" />
-                  {isSoldOut ? (
-                    <span className="font-bold text-rose-400">Sold out</span>
-                  ) : isLowSeats ? (
-                    <span className="font-bold text-amber-300">
-                      Only {event.availableSeats} seats left
-                    </span>
-                  ) : (
-                    <span>
-                      <strong className="text-white">
-                        {event.availableSeats}
-                      </strong>{' '}
-                      seats left
-                    </span>
-                  )}
-                </span>
-                <span className="font-mono text-[10px] text-slate-500">
-                  {event.eventCode}
-                </span>
-              </div>
-
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                <div
-                  className={`h-full rounded-full bg-gradient-to-r ${
-                    isSoldOut
-                      ? 'from-rose-500 to-rose-600'
-                      : 'from-violet-500 via-fuchsia-500 to-pink-500'
-                  }`}
-                  style={{ width: `${capacityBarPercent}%` }}
-                />
-              </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                className={`h-full rounded-full ${
+                  isSoldOut ? 'bg-rose-400' : style.bar
+                }`}
+                style={{ width: `${barWidth}%` }}
+              />
             </div>
           </div>
         </div>
+      </div>
 
-        <div className="px-2.5 pb-2 pt-2">
-          <Link
-            to={`/events/${event._id}`}
-            className={`flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-bold transition-all ${
-              hasStarted || isSoldOut
-                ? 'border border-white/10 bg-white/[0.06] text-slate-300 hover:bg-white/10'
-                : 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-600/25 hover:from-violet-500 hover:to-fuchsia-500'
-            }`}
-          >
-            <span>
-              {hasStarted ? 'View Details' : isSoldOut ? 'Sold Out' : 'Get a Ticket'}
-            </span>
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
+      <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-5 py-3.5">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Ticket Price
+          </p>
+          <p className="text-xl font-extrabold tabular-nums text-slate-900">
+            {formatCurrency(event.ticketPrice)}
+          </p>
         </div>
-      </article>
-    </Tilt3D>
+
+        <Link
+          to={`/events/${event._id}`}
+          className={`inline-flex items-center gap-1 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
+            hasStarted || isSoldOut
+              ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+              : 'bg-slate-900 text-white shadow-sm hover:bg-indigo-600'
+          }`}
+        >
+          <span>
+            {hasStarted ? 'View Details' : isSoldOut ? 'Sold Out' : 'Book'}
+          </span>
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+    </article>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
@@ -93,8 +93,9 @@ describe('AdminDashboard', () => {
 
     expect(await screen.findByText('Music Gala')).toBeInTheDocument();
 
+    const evt1Row = screen.getByText('EVT001').closest('tr');
     await user.type(screen.getByLabelText(/seats to add for evt001/i), '50');
-    await user.click(screen.getAllByRole('button', { name: /add seats/i })[0]);
+    await user.click(within(evt1Row).getByRole('button', { name: /add seats/i }));
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/events/evt-1/add-seats', {
@@ -102,8 +103,7 @@ describe('AdminDashboard', () => {
       });
     });
 
-    const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
-    await user.click(deleteButtons[0]);
+    await user.click(within(evt1Row).getByRole('button', { name: /delete/i }));
 
     await waitFor(() => {
       expect(api.delete).toHaveBeenCalledWith('/events/evt-1');

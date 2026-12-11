@@ -1,21 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Search,
   RotateCcw,
-  Sparkles,
   MapPin,
   Tag,
   IndianRupee,
   CalendarDays,
   Ticket,
-  TrendingUp,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUpDown,
 } from 'lucide-react';
 import api from '../services/api';
 import EventCard from '../components/EventCard';
 import AlertBanner from '../components/AlertBanner';
-import Tilt3D from '../components/Tilt3D';
 import { getApiErrorMessage } from '../utils/apiError';
-import { formatCurrency } from '../utils/formatters';
 
 const CATEGORIES = [
   'Concert',
@@ -36,9 +35,13 @@ const INITIAL_FILTERS = {
   maxPrice: '',
 };
 
+const EVENTS_PER_PAGE = 12;
+
 export default function Events() {
   const [events, setEvents] = useState([]);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [sortBy, setSortBy] = useState('date_asc');
+  const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -48,6 +51,7 @@ export default function Events() {
     try {
       const response = await api.get('/events');
       setEvents(response.data.events || []);
+      setCurrentPage(1);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load upcoming events.'));
     } finally {
@@ -74,6 +78,7 @@ export default function Events() {
       }
       const response = await api.get('/events/search', { params });
       setEvents(response.data.events || []);
+      setCurrentPage(1);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to search events.'));
     } finally {
@@ -102,160 +107,115 @@ export default function Events() {
 
   const handleReset = () => {
     setFilters(INITIAL_FILTERS);
+    setSortBy('date_asc');
     fetchUpcomingEvents();
   };
+
+  const sortedEvents = useMemo(() => {
+    const list = [...events];
+    if (sortBy === 'price_asc') {
+      return list.sort((a, b) => a.ticketPrice - b.ticketPrice);
+    }
+    if (sortBy === 'price_desc') {
+      return list.sort((a, b) => b.ticketPrice - a.ticketPrice);
+    }
+    if (sortBy === 'seats_desc') {
+      return list.sort((a, b) => b.availableSeats - a.availableSeats);
+    }
+    return list.sort(
+      (a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime()
+    );
+  }, [events, sortBy]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(sortedEvents.length / EVENTS_PER_PAGE)
+  );
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * EVENTS_PER_PAGE;
+  const paginatedEvents = sortedEvents.slice(
+    startIndex,
+    startIndex + EVENTS_PER_PAGE
+  );
 
   const totalSeatsAvailable = events.reduce(
     (sum, item) => sum + Number(item.availableSeats || 0),
     0
   );
-  const spotlightEvent = events[0];
 
   return (
-    <div className="space-y-8">
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#19142B] via-[#131020] to-[#0E0C18] p-6 sm:p-8 shadow-2xl lg:col-span-8">
-          <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-fuchsia-600/20 blur-3xl" />
-          <div className="relative z-10 flex h-full flex-col justify-between gap-6">
-            <div className="space-y-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/25 bg-violet-500/15 px-3 py-1 text-xs font-bold text-violet-200">
-                <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                Curated Live Experiences
-              </span>
-              <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-                Upcoming Events
-              </h1>
-              <p className="max-w-xl text-sm text-slate-300">
-                Discover concerts, conferences, sports, and theatre shows.
-                Reserve seats atomically with instant digital ticket passes.
+    <div className="space-y-7">
+      <section className="relative overflow-hidden rounded-3xl bg-slate-900 bg-craft-grid px-6 py-9 text-white shadow-lg sm:px-10 sm:py-11">
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div className="max-w-2xl space-y-3">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-indigo-200">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              Live Event Catalog · Instant Ticket Confirmation
+            </span>
+            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+              Upcoming Events
+            </h1>
+            <p className="text-sm text-slate-300 sm:text-base">
+              Discover curated concerts, conferences, sports, and theatre
+              experiences. Search across venues, dates, and budgets with
+              concurrency-safe seat booking.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:flex">
+            <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Matching Events
+              </p>
+              <p className="mt-1 text-2xl font-extrabold tabular-nums text-white">
+                {events.length}
               </p>
             </div>
-
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 backdrop-blur-md">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Upcoming
-                </p>
-                <p className="mt-1 text-2xl font-extrabold text-white">
-                  {events.length}
-                </p>
-                <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
-                  <TrendingUp className="h-3 w-3" /> Live
-                </span>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 backdrop-blur-md">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Seats Open
-                </p>
-                <p className="mt-1 text-2xl font-extrabold text-violet-300">
-                  {totalSeatsAvailable}
-                </p>
-                <span className="mt-1 inline-block text-[11px] font-semibold text-slate-400">
-                  Real-time count
-                </span>
-              </div>
-
-              <div className="col-span-2 sm:col-span-1 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 backdrop-blur-md">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Confirmation
-                </p>
-                <p className="mt-1 text-2xl font-extrabold text-fuchsia-300">
-                  Instant
-                </p>
-                <span className="mt-1 inline-block text-[11px] font-semibold text-slate-400">
-                  Zero overselling
-                </span>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => handleCategoryChip('')}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                  filters.category === ''
-                    ? 'bg-white text-slate-950 shadow-sm'
-                    : 'border border-white/15 bg-white/[0.06] text-slate-200 hover:bg-white/15'
-                }`}
-              >
-                All
-              </button>
-              {CATEGORIES.map((category) => (
-                <button
-                  key={category}
-                  type="button"
-                  onClick={() => handleCategoryChip(category)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                    filters.category === category
-                      ? 'bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white shadow-md shadow-violet-600/30'
-                      : 'border border-white/15 bg-white/[0.06] text-slate-200 hover:bg-white/15'
-                  }`}
-                >
-                  {category}
-                </button>
-              ))}
+            <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Open Seats
+              </p>
+              <p className="mt-1 text-2xl font-extrabold tabular-nums text-emerald-400">
+                {totalSeatsAvailable.toLocaleString('en-IN')}
+              </p>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-center lg:col-span-4">
-          <Tilt3D intensity={14} className="w-full">
-            <div className="animate-float-3d relative overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-br from-violet-600/35 via-fuchsia-600/20 to-slate-900/90 p-6 shadow-2xl shadow-violet-900/40 backdrop-blur-2xl">
-              <div className="flex items-center justify-between">
-                <span className="rounded-full bg-emerald-400/20 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
-                  • Spotlight Pass
-                </span>
-                <Ticket className="h-5 w-5 text-violet-200" />
-              </div>
-
-              <div className="mt-6 space-y-2 translate-z-6">
-                <p className="font-mono text-xs uppercase tracking-widest text-violet-200/80">
-                  {spotlightEvent ? `#${spotlightEvent.eventCode}` : '#VIP-PASS'}
-                </p>
-                <h2 className="text-xl font-extrabold text-white line-clamp-2">
-                  {spotlightEvent
-                    ? spotlightEvent.name
-                    : 'EventSphere Priority Access'}
-                </h2>
-                <p className="text-xs text-slate-300">
-                  {spotlightEvent
-                    ? spotlightEvent.venue
-                    : 'Concerts · Tech Conferences · Sports'}
-                </p>
-              </div>
-
-              <div className="mt-6 flex items-center justify-between border-t border-dashed border-white/20 pt-4">
-                <div>
-                  <p className="text-[10px] uppercase tracking-wider text-slate-300">
-                    Starting From
-                  </p>
-                  <p className="text-xl font-extrabold text-white">
-                    {spotlightEvent
-                      ? formatCurrency(spotlightEvent.ticketPrice)
-                      : '₹499'}
-                  </p>
-                </div>
-                <div className="flex h-10 items-center gap-0.5 rounded-xl bg-white/90 px-3">
-                  {[3, 1, 2, 1, 3, 2, 1, 2, 3, 1].map((w, idx) => (
-                    <span
-                      key={idx}
-                      className="h-6 bg-slate-900"
-                      style={{ width: `${w * 2}px` }}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-          </Tilt3D>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => handleCategoryChip('')}
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+              filters.category === ''
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
+            }`}
+          >
+            All Categories
+          </button>
+          {CATEGORIES.map((category) => (
+            <button
+              key={category}
+              type="button"
+              onClick={() => handleCategoryChip(category)}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                filters.category === category
+                  ? 'bg-indigo-500 text-white shadow-sm'
+                  : 'border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
+              }`}
+            >
+              {category}
+            </button>
+          ))}
         </div>
       </section>
 
       <form
         onSubmit={handleSearch}
-        className="rounded-3xl border border-white/10 bg-[#14121F]/80 p-5 shadow-lg backdrop-blur-xl space-y-4"
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
       >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -265,7 +225,7 @@ export default function Events() {
               onChange={handleFilterChange}
               placeholder="Search by event name"
               aria-label="Search by event name"
-              className="w-full rounded-xl border border-white/10 bg-white/[0.05] pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition focus:border-violet-500 focus:bg-white/[0.08]"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
             />
           </div>
 
@@ -278,7 +238,7 @@ export default function Events() {
               onChange={handleFilterChange}
               placeholder="Filter by venue"
               aria-label="Filter by venue"
-              className="w-full rounded-xl border border-white/10 bg-white/[0.05] pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition focus:border-violet-500 focus:bg-white/[0.08]"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
             />
           </div>
 
@@ -289,7 +249,7 @@ export default function Events() {
               value={filters.category}
               onChange={handleFilterChange}
               aria-label="Filter by category"
-              className="w-full rounded-xl border border-white/10 bg-[#1A1728] pl-10 pr-3.5 py-2.5 text-sm text-white outline-none transition focus:border-violet-500"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
             >
               <option value="">All Categories</option>
               {CATEGORIES.map((category) => (
@@ -311,7 +271,7 @@ export default function Events() {
                 onChange={handleFilterChange}
                 placeholder="Min ₹"
                 aria-label="Minimum price"
-                className="w-full rounded-xl border border-white/10 bg-white/[0.05] pl-7 pr-2.5 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition focus:border-violet-500"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-7 pr-2.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
               />
             </div>
             <div className="relative w-1/2">
@@ -324,34 +284,51 @@ export default function Events() {
                 onChange={handleFilterChange}
                 placeholder="Max ₹"
                 aria-label="Maximum price"
-                className="w-full rounded-xl border border-white/10 bg-white/[0.05] pl-7 pr-2.5 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition focus:border-violet-500"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-7 pr-2.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
               />
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 border-t border-white/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-xs font-semibold text-slate-300">
-              <CalendarDays className="h-4 w-4 text-violet-400" />
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+              <CalendarDays className="h-4 w-4 text-slate-400" />
               <span>From</span>
               <input
                 name="startDate"
                 type="date"
                 value={filters.startDate}
                 onChange={handleFilterChange}
-                className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1.5 text-sm text-white outline-none focus:border-violet-500"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:bg-white"
               />
             </label>
-            <label className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
               <span>To</span>
               <input
                 name="endDate"
                 type="date"
                 value={filters.endDate}
                 onChange={handleFilterChange}
-                className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1.5 text-sm text-white outline-none focus:border-violet-500"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:bg-white"
               />
+            </label>
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+              <ArrowUpDown className="h-4 w-4 text-slate-400" />
+              <select
+                aria-label="Sort events"
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:bg-white"
+              >
+                <option value="date_asc">Date: Soonest first</option>
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
+                <option value="seats_desc">Availability: Most seats</option>
+              </select>
             </label>
           </div>
 
@@ -359,14 +336,14 @@ export default function Events() {
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
             >
               <RotateCcw className="h-4 w-4" />
               Reset
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2 text-sm font-bold text-white shadow-md shadow-violet-600/25 transition hover:from-violet-500 hover:to-fuchsia-500"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
             >
               <Search className="h-4 w-4" />
               Search
@@ -379,35 +356,79 @@ export default function Events() {
 
       {loading ? (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map((item) => (
+          {[1, 2, 3, 4, 5, 6].map((item) => (
             <div
               key={item}
-              className="h-80 animate-pulse rounded-3xl border border-white/10 bg-white/[0.04] p-4"
+              className="h-72 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
             >
-              <div className="h-40 rounded-2xl bg-white/10" />
-              <div className="mt-4 h-5 w-3/4 rounded bg-white/10" />
-              <div className="mt-3 h-4 w-1/2 rounded bg-white/5" />
+              <div className="h-5 w-1/3 rounded bg-slate-200" />
+              <div className="mt-4 h-6 w-3/4 rounded bg-slate-200" />
+              <div className="mt-4 h-4 w-1/2 rounded bg-slate-100" />
+              <div className="mt-10 h-10 rounded-xl bg-slate-100" />
             </div>
           ))}
         </div>
-      ) : events.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-white/15 bg-white/[0.03] p-14 text-center space-y-3">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-500/20 text-violet-300">
+      ) : sortedEvents.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-14 text-center space-y-3">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
             <Ticket className="h-6 w-6" />
           </div>
-          <p className="text-base font-bold text-white">
+          <p className="text-base font-bold text-slate-900">
             No upcoming events found
           </p>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-slate-500">
             Try clearing your filters or adjusting your date and price range.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {events.map((eventItem) => (
-            <EventCard key={eventItem._id} event={eventItem} />
-          ))}
-        </div>
+        <>
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>
+              Showing {startIndex + 1}–
+              {Math.min(startIndex + EVENTS_PER_PAGE, sortedEvents.length)} of{' '}
+              {sortedEvents.length} upcoming events
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {paginatedEvents.map((eventItem) => (
+              <EventCard key={eventItem._id} event={eventItem} />
+            ))}
+          </div>
+
+          {totalPages > 1 && (
+            <nav
+              aria-label="Events pagination"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-sm"
+            >
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Previous
+              </button>
+
+              <span className="text-xs font-semibold text-slate-600">
+                Page {safePage} of {totalPages}
+              </span>
+
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() =>
+                  setCurrentPage((p) => Math.min(totalPages, p + 1))
+                }
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </nav>
+          )}
+        </>
       )}
     </div>
   );
