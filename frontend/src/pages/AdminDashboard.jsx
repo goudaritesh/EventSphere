@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import api from '../services/api';
+import AlertBanner from '../components/AlertBanner';
 import {
   extractApiError,
   formatCurrency,
@@ -172,20 +173,8 @@ export default function AdminDashboard() {
         </p>
       </div>
 
-      {successMessage && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-          {successMessage}
-        </div>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
-          {error}
-        </div>
-      )}
+      <AlertBanner variant="success" message={successMessage} />
+      <AlertBanner variant="error" message={error} />
 
       <form
         onSubmit={handleSubmit}

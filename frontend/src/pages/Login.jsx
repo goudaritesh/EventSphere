@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { extractApiError } from '../utils/formatters';
+import AlertBanner from '../components/AlertBanner';
 
 export default function Login() {
   const { login } = useAuth();
@@ -54,20 +55,8 @@ export default function Login() {
           </p>
         </div>
 
-        {location.state?.message && (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-            {location.state.message}
-          </div>
-        )}
-
-        {error && (
-          <div
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-          >
-            {error}
-          </div>
-        )}
+        <AlertBanner variant="success" message={location.state?.message} />
+        <AlertBanner variant="error" message={error} />
 
         <div className="space-y-1.5">
           <label

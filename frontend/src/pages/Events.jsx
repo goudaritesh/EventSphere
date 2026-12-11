@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Search, RotateCcw } from 'lucide-react';
 import api from '../services/api';
 import EventCard from '../components/EventCard';
+import AlertBanner from '../components/AlertBanner';
 import { extractApiError } from '../utils/formatters';
 
 const CATEGORIES = [
@@ -197,14 +198,7 @@ export default function Events() {
         </div>
       </form>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
-          {error}
-        </div>
-      )}
+      <AlertBanner variant="error" message={error} />
 
       {loading ? (
         <div className="py-12 text-center text-slate-500">

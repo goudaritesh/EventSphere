@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { extractApiError } from '../utils/formatters';
+import AlertBanner from '../components/AlertBanner';
 
 export default function Register() {
   const { register } = useAuth();
@@ -52,14 +53,7 @@ export default function Register() {
           </p>
         </div>
 
-        {error && (
-          <div
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-          >
-            {error}
-          </div>
-        )}
+        <AlertBanner variant="error" message={error} />
 
         <div className="space-y-1.5">
           <label
