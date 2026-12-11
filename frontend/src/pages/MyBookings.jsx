@@ -121,7 +121,7 @@ export default function MyBookings() {
           </Link>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           {bookings.map((booking) => {
             const eventInfo = booking.event || {};
             const eventStarted =
@@ -131,84 +131,113 @@ export default function MyBookings() {
               booking.status === 'confirmed' && !eventStarted;
 
             return (
-              <div
+              <article
                 key={booking._id}
-                className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md sm:flex-row"
+                className="flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-slate-900/5"
               >
-                <div className="flex-1 p-6 flex flex-col sm:flex-row gap-4">
-                  <div className="h-32 w-full sm:h-28 sm:w-36 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-                    <EventImage
-                      event={eventInfo}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
+                <div className="relative h-44 w-full overflow-hidden bg-slate-900">
+                  <EventImage
+                    event={eventInfo}
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-slate-950/15" />
 
-                  <div className="flex-1 space-y-3">
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-2">
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-xs font-bold uppercase tracking-wide ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide shadow-sm backdrop-blur-sm ${
                         booking.status === 'confirmed'
-                          ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200'
-                          : 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200'
+                          ? 'bg-emerald-500/90 text-white'
+                          : 'bg-slate-900/80 text-slate-200'
                       }`}
                     >
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${
                           booking.status === 'confirmed'
-                            ? 'bg-emerald-500'
+                            ? 'bg-white'
                             : 'bg-slate-400'
                         }`}
                       />
                       {booking.status}
                     </span>
+
                     {eventInfo.eventCode && (
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700">
+                      <span className="rounded-lg bg-slate-950/75 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-100 backdrop-blur-sm">
                         #{eventInfo.eventCode}
                       </span>
                     )}
                   </div>
 
-                  <h2 className="text-xl font-bold text-slate-900">
-                    {eventInfo.name || 'Event'}
-                  </h2>
-
-                  <div className="flex flex-wrap gap-4 text-sm text-slate-600">
-                    {eventInfo.venue && (
-                      <span className="inline-flex items-center gap-1.5">
-                        <MapPin className="h-4 w-4 text-slate-400" />
-                        {eventInfo.venue}
-                      </span>
-                    )}
-                    {eventInfo.dateTime && (
-                      <span className="inline-flex items-center gap-1.5">
-                        <Calendar className="h-4 w-4 text-slate-400" />
-                        {formatDateTime(eventInfo.dateTime)}
-                      </span>
-                    )}
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
-                      <Ticket className="h-4 w-4 text-indigo-600" />
-                      {booking.tickets}{' '}
-                      {booking.tickets === 1 ? 'ticket' : 'tickets'}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-slate-500">
-                    Booked on {formatDateTime(booking.bookedAt)} · ID:{' '}
-                    <span className="font-mono text-slate-600">
-                      {booking._id}
-                    </span>
-                  </p>
+                  <div className="absolute inset-x-4 bottom-3.5">
+                    <h2 className="text-lg font-extrabold leading-snug text-white line-clamp-2 drop-shadow-sm">
+                      {eventInfo.name || 'Event'}
+                    </h2>
                   </div>
                 </div>
 
-                <div className="relative flex items-center justify-between gap-4 border-t border-dashed border-slate-200 bg-slate-50/70 p-6 sm:w-64 sm:flex-col sm:items-end sm:justify-between sm:border-l sm:border-t-0">
-                  <div className="flex w-full items-center justify-between sm:flex-col sm:items-end sm:gap-2.5">
-                    <div className="text-left sm:text-right">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="flex-1 space-y-3 p-5">
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    {eventInfo.venue && (
+                      <div className="col-span-2 flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-2 text-slate-700">
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600" />
+                        <span className="font-semibold line-clamp-1">
+                          {eventInfo.venue}
+                        </span>
+                      </div>
+                    )}
+
+                    {eventInfo.dateTime && (
+                      <div className="rounded-xl bg-slate-50 px-3 py-2">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Event Date
+                        </p>
+                        <p className="mt-0.5 flex items-center gap-1 font-semibold text-slate-800">
+                          <Calendar className="h-3 w-3 shrink-0 text-indigo-600" />
+                          <span className="truncate">
+                            {formatDateTime(eventInfo.dateTime)}
+                          </span>
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="rounded-xl bg-slate-50 px-3 py-2">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Tickets
+                      </p>
+                      <p className="mt-0.5 flex items-center gap-1 font-semibold text-slate-800">
+                        <Ticket className="h-3 w-3 shrink-0 text-indigo-600" />
+                        <span>
+                          {booking.tickets}{' '}
+                          {booking.tickets === 1 ? 'ticket' : 'tickets'}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="text-[11px] text-slate-500">
+                    Booked on {formatDateTime(booking.bookedAt)}
+                  </p>
+                </div>
+
+                <div className="relative border-t-2 border-dashed border-slate-200 bg-slate-50/75 p-5 space-y-3.5">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-3 -top-3 h-6 w-6 rounded-full border border-slate-200 bg-slate-50"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-3 -top-3 h-6 w-6 rounded-full border border-slate-200 bg-slate-50"
+                  />
+
+                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-3">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                         Total Paid
                       </p>
                       <p className="text-2xl font-extrabold tabular-nums text-slate-900">
                         {formatCurrency(booking.totalPrice)}
+                      </p>
+                      <p className="mt-0.5 truncate font-mono text-[10px] text-slate-400">
+                        ID: {booking._id}
                       </p>
                     </div>
 
@@ -216,34 +245,32 @@ export default function MyBookings() {
                       <img
                         src={booking.qrCodeDataUrl}
                         alt="Ticket QR Code"
-                        className="hidden sm:block h-20 w-20 rounded-lg border border-slate-200 bg-white p-1"
+                        className="h-16 w-16 shrink-0 rounded-lg border border-slate-200 bg-white p-1"
                       />
                     ) : (
-                      <div className="hidden sm:flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-800">
-                        <QrCode className="h-4 w-4 text-indigo-600" />
-                        <div className="flex h-4 items-center gap-0.5">
-                          {[2, 1, 2, 1, 3, 1, 2].map((w, idx) => (
-                            <span
-                              key={idx}
-                              className="h-full bg-slate-800"
-                              style={{ width: `${w * 1.5}px` }}
-                            />
-                          ))}
-                        </div>
+                      <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500">
+                        <QrCode className="h-6 w-6 text-indigo-600" />
+                        <span className="mt-0.5 text-[9px] font-bold uppercase">
+                          Pass
+                        </span>
                       </div>
                     )}
                   </div>
 
                   {booking.status === 'confirmed' && (
-                    <div className="flex w-full flex-wrap items-center justify-end gap-2">
+                    <div
+                      className={`grid gap-2.5 ${
+                        booking.qrCodeDataUrl ? 'grid-cols-2' : 'grid-cols-1'
+                      }`}
+                    >
                       {booking.qrCodeDataUrl && (
                         <a
                           href={booking.qrCodeDataUrl}
                           download={`ticket-${booking._id}.png`}
-                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 shadow-sm transition hover:bg-slate-100"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-100"
                         >
-                          <Download className="h-3.5 w-3.5" />
-                          Download QR
+                          <Download className="h-3.5 w-3.5 shrink-0" />
+                          <span>Download QR</span>
                         </a>
                       )}
                       <a
@@ -255,10 +282,10 @@ export default function MyBookings() {
                         })}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-emerald-700"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700"
                       >
-                        <MessageCircle className="h-3.5 w-3.5" />
-                        Send on WhatsApp
+                        <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>Send on WhatsApp</span>
                       </a>
                     </div>
                   )}
@@ -268,21 +295,21 @@ export default function MyBookings() {
                       type="button"
                       disabled={cancellingId === booking._id}
                       onClick={() => handleCancel(booking._id)}
-                      className="w-auto sm:w-full rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-bold text-rose-700 shadow-sm transition hover:bg-rose-50 disabled:opacity-60"
+                      className="w-full rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-xs font-bold text-rose-700 shadow-sm transition hover:bg-rose-50 disabled:opacity-60"
                     >
                       {cancellingId === booking._id
                         ? 'Cancelling...'
                         : 'Cancel Booking'}
                     </button>
                   ) : (
-                    <p className="text-[11px] font-medium text-slate-500 sm:text-right">
+                    <p className="text-center text-[11px] font-medium text-slate-500">
                       {booking.status === 'cancelled'
                         ? 'This booking has been cancelled.'
                         : 'Event has started; cancellation unavailable.'}
                     </p>
                   )}
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
