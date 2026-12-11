@@ -9,6 +9,13 @@ import Events from './pages/Events';
 import EventDetails from './pages/EventDetails';
 import MyBookings from './pages/MyBookings';
 import AdminDashboard from './pages/AdminDashboard';
+import AdminLayout from './components/admin/AdminLayout';
+import AdminOverview from './pages/admin/AdminOverview';
+import InventoryManagement from './pages/admin/InventoryManagement';
+import Analytics from './pages/admin/Analytics';
+import BookingManagement from './pages/admin/BookingManagement';
+import CustomerManagement from './pages/admin/CustomerManagement';
+import AdminNotifications from './pages/admin/AdminNotifications';
 import NotFound from './pages/NotFound';
 
 function AppRoutes() {
@@ -26,7 +33,15 @@ function AppRoutes() {
         </Route>
 
         <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
-          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminOverview />} />
+            <Route path="events" element={<AdminDashboard />} />
+            <Route path="inventory" element={<InventoryManagement />} />
+            <Route path="analytics" element={<Analytics />} />
+            <Route path="bookings" element={<BookingManagement />} />
+            <Route path="customers" element={<CustomerManagement />} />
+            <Route path="notifications" element={<AdminNotifications />} />
+          </Route>
         </Route>
 
         <Route path="*" element={<NotFound />} />

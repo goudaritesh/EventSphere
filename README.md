@@ -54,10 +54,11 @@ Event ticketing platforms must maintain strict inventory consistency when multip
 
 ### Administrator
 - Provisioned securely via `npm run seed:admin` (never via public signup).
-- Create events with unique uppercase `eventCode` enforcement (`409` on duplicates).
-- Update event details without overwriting live `availableSeats` inventory.
-- Add seats atomically using MongoDB `$inc`.
-- Delete events without booking history (`409 Conflict` protects events that have bookings).
+- **Executive BI Overview (`/admin`):** Live KPIs (confirmed revenue, tickets sold, upcoming events, available seats, cancellation rate, inventory alerts), revenue trend chart, top-performing events, and recent bookings.
+- **Event Management (`/admin/events`):** Create events (`409` on duplicate `eventCode`), update details without overwriting live `availableSeats`, atomically add seats (`$inc`), and delete events without booking history (`409` guard).
+- **Smart Inventory & Logs (`/admin/inventory`):** Reconciles total capacity (`availableSeats + confirmedSold`), tracks utilization, flags sold-out & low-stock alerts (`<= max(10, 10% capacity)`), and logs seat replenishments in `InventoryLog`.
+- **Analytics & Geo-Temporal Forecasting (`/admin/analytics`):** Date-filtered Recharts graphs (revenue line, ticket sales bar, category pie, inventory stacked bar, top 5 events horizontal bar, booking status doughnut), venue/time-slot demand insights, CSV export, and historical velocity baseline demand forecast.
+- **Booking & Customer Intelligence (`/admin/bookings`, `/admin/customers`, `/admin/notifications`):** Searchable bookings ledger with details modal, read-only customer directory with booking history, and live operational alerts (`LOW_STOCK`, `SOLD_OUT`, `EVENT_SOON`).
 
 ### Booking & Concurrency Rules
 - Rejects zero, negative, boolean, and fractional ticket counts.
@@ -71,7 +72,7 @@ Event ticketing platforms must maintain strict inventory consistency when multip
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | React 18, JavaScript (ES6+), Vite 6, Tailwind CSS 3, React Router 7, Axios, Lucide Icons |
+| Frontend | React 18, JavaScript (ES6+), Vite 6, Tailwind CSS 3, React Router 7, Recharts, Axios, Lucide Icons |
 | Backend | Node.js, Express.js, JavaScript (ES6+) |
 | Database | MongoDB, Mongoose 8 |
 | Auth & Security | JSON Web Tokens (`jsonwebtoken`), `bcrypt`, `nodemailer`, `qrcode`, `helmet`, `cors`, `zod` |
@@ -293,6 +294,16 @@ Base URL: `http://localhost:5000/api`
 | `POST` | `/bookings/:id/cancel` | Booking Owner | Cancel before event start, restore seats once, send email & in-app alert |
 | `GET` | `/notifications/me` | Authenticated | Fetch logged-in user's in-app notifications and unread count |
 | `PATCH` | `/notifications/me/read` | Authenticated | Mark all unread notifications for the user as read |
+| `GET` | `/admin/dashboard` | Admin | Executive BI overview KPIs, revenue trend, top events, recent bookings |
+| `GET` | `/admin/inventory` | Admin | Reconciled inventory capacity, sold tickets, filters & `InventoryLog` history |
+| `GET` | `/admin/inventory/alerts` | Admin | Low-stock (`<= max(10, 10% capacity)`) and sold-out events |
+| `GET` | `/admin/analytics/revenue` | Admin | Date-filtered confirmed revenue & category sales (excludes cancelled) |
+| `GET` | `/admin/analytics/bookings` | Admin | Booking trends, status ratio, time-slot & geo-venue demand |
+| `GET` | `/admin/analytics/events` | Admin | Top 5 events, inventory distribution & historical velocity forecast |
+| `GET` | `/admin/bookings` | Admin | Searchable, filterable bookings ledger across all customers |
+| `GET` | `/admin/customers` | Admin | Read-only customer directory with booking & spend metrics |
+| `GET` | `/admin/notifications` | Admin | Operational alerts (`LOW_STOCK`, `SOLD_OUT`, `EVENT_SOON`) & feed |
+| `PATCH` | `/admin/notifications/read` | Admin | Mark admin alerts as read |
 
 ---
 
@@ -412,8 +423,8 @@ npm run build
 ## Test Report
 
 All automated test suites, coverage metrics, live HTTP end-to-end checks, and bug fixes are documented in [docs/TEST_REPORT.md](docs/TEST_REPORT.md):
-- **Backend (`jest --coverage --runInBand`):** 7 suites, **62/62 tests passed**, 0 ESLint errors.
-- **Frontend (`vitest run`):** 8 test files, **24/24 tests passed**, 0 ESLint errors, `vite build` succeeded.
+- **Backend (`jest --coverage --runInBand`):** 8 suites, **66/66 tests passed**, 0 ESLint errors.
+- **Frontend (`vitest run`):** 9 test files, **27/27 tests passed**, 0 ESLint errors, `vite build` succeeded.
 - **Live HTTP + MongoDB E2E Check:** Verified full registration, login, RBAC, event creation, seat addition, search, booking, history, deletion guard (`409`), and cancellation/seat restoration (`200`).
 
 ---
@@ -464,7 +475,7 @@ Place captured UI screenshots in `screenshots/`:
 ### Personal Contribution, Review & Verification
 - Confirmed every phase plan and technology choice before implementation.
 - Reviewed all generated code, business rules, and commit diffs with Red → Green → Refactor Git history preserved and AI co-authorship trailers included.
-- Observed and verified all automated test runs (`62/62` backend, `24/24` frontend), ESLint checks, Vite production builds, and live Express + MongoDB HTTP workflow checks.
+- Observed and verified all automated test runs (`66/66` backend, `27/27` frontend), ESLint checks, Vite production builds, and live Express + MongoDB HTTP workflow checks.
 - **Challenge Resolved:** Discovered that local Windows MongoDB runs as a standalone server (`setName` undefined), which rejects `session.withTransaction()`. Reviewed and verified the `runInOptionalTransaction` fallback using atomic `findOneAndUpdate` conditional queries and compensating updates backed by concurrency tests.
 
 ### Reflection

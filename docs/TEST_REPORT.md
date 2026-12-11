@@ -16,20 +16,20 @@
 
 | Suite | Command | Files / Suites | Total Tests | Passed | Failed |
 | --- | --- | --- | --- | --- | --- |
-| Backend Jest + Supertest | `npm test` / `npm run test:coverage` | 7 suites | 62 | 62 | 0 |
-| Frontend Vitest + RTL | `npm run test:run` | 8 files | 24 | 24 | 0 |
+| Backend Jest + Supertest | `npm test` / `npm run test:coverage` | 8 suites | 66 | 66 | 0 |
+| Frontend Vitest + RTL | `npm run test:run` | 9 files | 27 | 27 | 0 |
 | Backend ESLint | `npm run lint` | `src` + `tests` | — | 0 errors | 0 |
 | Frontend ESLint | `npm run lint` | `src` | — | 0 errors | 0 |
 | Frontend Production Build | `npm run build` | `vite build` | — | Passed | 0 |
 
 ### Backend Coverage (`jest --coverage --runInBand`)
 
-- **All files:** `85.32%` Statements | `63.12%` Branches | `85.71%` Functions | `85.31%` Lines
-- **Models (`Booking.js`, `Event.js`, `Notification.js`, `OtpVerification.js`, `User.js`):** `100%` Statements / `100%` Lines
-- **Routes (`authRoutes.js`, `bookingRoutes.js`, `eventRoutes.js`, `notificationRoutes.js`):** `100%` Statements / `100%` Lines
+- **All files:** `87.46%` Statements | `62.45%` Branches | `84.61%` Functions | `87.67%` Lines
+- **Models (`Booking.js`, `Event.js`, `InventoryLog.js`, `Notification.js`, `OtpVerification.js`, `User.js`):** `100%` Statements / `100%` Lines
+- **Routes (`adminRoutes.js`, `authRoutes.js`, `bookingRoutes.js`, `eventRoutes.js`, `notificationRoutes.js`):** `100%` Statements / `100%` Lines
 - **Validators (`authValidator.js`, `bookingValidator.js`, `eventValidator.js`):** `95.65%` Statements / `95.65%` Lines
-- **Controllers:** `90.9%` Statements / `90.9%` Lines
-- **Services (`authService.js`, `bookingService.js`, `emailService.js`, `eventService.js`, `notificationService.js`, `whatsappService.js`):** `85.26%` Statements / `85.13%` Lines
+- **Controllers:** `90.65%` Statements / `90.56%` Lines
+- **Services (`adminService.js`, `authService.js`, `bookingService.js`, `emailService.js`, `eventService.js`, `notificationService.js`, `whatsappService.js`):** `88.03%` Statements / `88.33%` Lines
 
 ---
 
@@ -53,6 +53,7 @@
 | My Bookings & Notifications (`GET /api/bookings/me`, `GET /api/notifications/me`, `PATCH /api/notifications/me/read`) | Supertest + Live HTTP + RTL | Returns user's bookings with QR/WhatsApp share controls and unread in-app notification badge/list marked read on open | Pass |
 | Booking cancellation (`POST /api/bookings/:id/cancel`) | Supertest + Live HTTP + RTL | Owner cancels before start (`200`), record retained as `cancelled`, seats restored once, cancellation email & `BOOKING_CANCELLED` notification dispatched, non-owner rejected (`403`), double & concurrent cancel rejected (`400`), post-start rejected (`400`) | Pass |
 | Route protection & UI error handling | Vitest + RTL | Unauthenticated redirected to `/login`, customer blocked from `/admin`, unified `getApiErrorMessage` helper tested | Pass |
+| Admin BI, Inventory & Analytics (`/api/admin/*`) | Supertest + Vitest + RTL | Admin-only RBAC (`401`/`403`), confirmed revenue excludes cancelled bookings, date range filters (`400` on invalid), inventory capacity reconciliation + `InventoryLog` on add-seats, low-stock/sold-out alerts, Recharts BI & geo-temporal views | Pass |
 
 ---
 
@@ -104,6 +105,6 @@ Executed directly against the Express app listening on local HTTP (`127.0.0.1:50
 
 ## 8. Final Outcome
 
-- **Backend:** 7/7 suites passed (62/62 tests), 0 ESLint errors.
-- **Frontend:** 8/8 test files passed (24/24 tests), 0 ESLint errors, Vite production build succeeded.
+- **Backend:** 8/8 suites passed (66/66 tests), 0 ESLint errors.
+- **Frontend:** 9/9 test files passed (27/27 tests), 0 ESLint errors, Vite production build succeeded.
 - **Live E2E HTTP + MongoDB check:** All 12 workflow steps passed.
