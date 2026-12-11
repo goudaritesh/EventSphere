@@ -31,7 +31,7 @@ export default function AdminSidebar({ mobileOpen, onClose }) {
     }`;
 
   const content = (
-    <div className="flex h-full flex-col justify-between bg-slate-950 p-4 text-slate-100">
+    <div className="flex h-full flex-col justify-between overflow-y-auto bg-slate-950 p-4 text-slate-100">
       <div className="space-y-6">
         <div className="flex items-center justify-between px-2 pt-1">
           <div className="flex items-center gap-2.5">
@@ -93,7 +93,7 @@ export default function AdminSidebar({ mobileOpen, onClose }) {
 
   return (
     <>
-      <aside className="hidden w-64 shrink-0 overflow-hidden rounded-3xl border border-slate-800 shadow-lg lg:block">
+      <aside className="hidden w-64 shrink-0 overflow-hidden rounded-3xl border border-slate-800 shadow-lg lg:sticky lg:top-[5.25rem] lg:block lg:h-[calc(100vh-6.5rem)] lg:self-start">
         {content}
       </aside>
 

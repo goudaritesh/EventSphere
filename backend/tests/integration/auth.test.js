@@ -20,10 +20,12 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   capturedOtp = null;
-  jest.spyOn(emailService, 'sendOtpEmail').mockImplementation(async (_to, otp) => {
-    capturedOtp = otp;
-    return { messageId: 'test-message-id' };
-  });
+  jest
+    .spyOn(emailService, 'sendOtpEmail')
+    .mockImplementation(async (_to, otp) => {
+      capturedOtp = otp;
+      return { messageId: 'test-message-id' };
+    });
 });
 
 afterEach(async () => {
@@ -58,9 +60,9 @@ describe('POST /api/auth/register', () => {
     expect(emailService.sendOtpEmail).toHaveBeenCalledTimes(1);
     expect(capturedOtp).toMatch(/^\d{6}$/);
 
-    const storedUser = await User.findOne({ email: 'ritesh@example.com' }).select(
-      '+password'
-    );
+    const storedUser = await User.findOne({
+      email: 'ritesh@example.com',
+    }).select('+password');
     expect(storedUser).not.toBeNull();
     expect(storedUser.password).not.toBe('StrongPassword123');
     expect(storedUser.password.startsWith('$2')).toBe(true);
@@ -198,10 +200,12 @@ describe('POST /api/auth/verify-otp & /api/auth/resend-otp', () => {
     });
     expect(fifthAttempt.status).toBe(429);
 
-    const validAfterLock = await request(app).post('/api/auth/verify-otp').send({
-      email: 'ritesh@example.com',
-      otp: capturedOtp,
-    });
+    const validAfterLock = await request(app)
+      .post('/api/auth/verify-otp')
+      .send({
+        email: 'ritesh@example.com',
+        otp: capturedOtp,
+      });
     expect(validAfterLock.status).toBe(429);
   });
 

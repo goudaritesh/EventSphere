@@ -58,10 +58,7 @@ beforeEach(async () => {
 
   adminToken = generateToken(adminUser._id.toString(), adminUser.role);
 
-  customerToken = generateToken(
-    customerUser._id.toString(),
-    customerUser.role
-  );
+  customerToken = generateToken(customerUser._id.toString(), customerUser.role);
 });
 
 afterAll(async () => {
@@ -72,8 +69,7 @@ describe('Admin BI, Inventory, Analytics, Bookings & Customers API', () => {
   const daysFromNow = (days) =>
     new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 
-  const daysAgo = (days) =>
-    new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
   it('rejects unauthenticated requests (401) and customer access (403)', async () => {
     const endpoints = [

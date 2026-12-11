@@ -90,7 +90,9 @@ const sendOtpEmail = async (toEmail, otp, name = 'Customer') => {
   if (isEthereal) {
     const previewUrl = nodemailer.getTestMessageUrl(info);
     if (previewUrl) {
-      console.log(`Ethereal OTP preview URL (SMTP not configured): ${previewUrl}`);
+      console.log(
+        `Ethereal OTP preview URL (SMTP not configured): ${previewUrl}`
+      );
       return { ...info, previewUrl };
     }
   }

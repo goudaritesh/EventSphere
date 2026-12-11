@@ -307,7 +307,12 @@ const getDashboardOverview = async (dateParams = {}) => {
     if (booking.status !== 'confirmed') continue;
     const cat = booking.event?.category || 'Other';
     if (!categoryMap.has(cat)) {
-      categoryMap.set(cat, { category: cat, revenue: 0, tickets: 0, bookings: 0 });
+      categoryMap.set(cat, {
+        category: cat,
+        revenue: 0,
+        tickets: 0,
+        bookings: 0,
+      });
     }
     const row = categoryMap.get(cat);
     row.revenue += Number(booking.totalPrice || 0);
@@ -316,7 +321,10 @@ const getDashboardOverview = async (dateParams = {}) => {
   }
 
   const topEvents = [...inventoryItems]
-    .sort((a, b) => b.confirmedRevenue - a.confirmedRevenue || b.soldTickets - a.soldTickets)
+    .sort(
+      (a, b) =>
+        b.confirmedRevenue - a.confirmedRevenue || b.soldTickets - a.soldTickets
+    )
     .slice(0, 5);
 
   return {
@@ -356,7 +364,9 @@ const getInventoryReport = async ({
       .lean(),
   ]);
 
-  const queryText = String(q || '').trim().toLowerCase();
+  const queryText = String(q || '')
+    .trim()
+    .toLowerCase();
   const filtered = allItems.filter((item) => {
     if (
       queryText &&
@@ -418,7 +428,9 @@ const getRevenueAnalytics = async (dateParams = {}) => {
   const matchFilter = buildBookedAtMatch(resolved);
 
   const [bookings, dailyTrend] = await Promise.all([
-    Booking.find(matchFilter).populate('event', 'category name eventCode').lean(),
+    Booking.find(matchFilter)
+      .populate('event', 'category name eventCode')
+      .lean(),
     aggregateDailyBookings(matchFilter),
   ]);
 
@@ -467,12 +479,19 @@ const getBookingAnalytics = async (dateParams = {}) => {
   const matchFilter = buildBookedAtMatch(resolved);
 
   const [bookings, dailyTrend] = await Promise.all([
-    Booking.find(matchFilter).populate('event', 'name venue category dateTime').lean(),
+    Booking.find(matchFilter)
+      .populate('event', 'name venue category dateTime')
+      .lean(),
     aggregateDailyBookings(matchFilter),
   ]);
 
   const summary = summarizeBookingCollection(bookings);
-  const dayBuckets = DAY_NAMES.map((day) => ({ day, bookings: 0, tickets: 0, revenue: 0 }));
+  const dayBuckets = DAY_NAMES.map((day) => ({
+    day,
+    bookings: 0,
+    tickets: 0,
+    revenue: 0,
+  }));
   const slotMap = new Map();
   const venueMap = new Map();
 
@@ -517,8 +536,16 @@ const getBookingAnalytics = async (dateParams = {}) => {
     range: resolved.range,
     summary,
     statusBreakdown: [
-      { status: 'confirmed', count: summary.confirmedBookings, tickets: summary.ticketsSold },
-      { status: 'cancelled', count: summary.cancelledBookings, tickets: summary.cancelledTickets },
+      {
+        status: 'confirmed',
+        count: summary.confirmedBookings,
+        tickets: summary.ticketsSold,
+      },
+      {
+        status: 'cancelled',
+        count: summary.cancelledBookings,
+        tickets: summary.cancelledTickets,
+      },
     ],
     dailyTrend,
     dayOfWeekDistribution: dayBuckets,
@@ -606,7 +633,10 @@ const getEventPerformanceAnalytics = async (dateParams = {}) => {
     }));
 
   const demandForecast = [...performanceRows]
-    .sort((a, b) => b.dailyVelocity - a.dailyVelocity || a.availableSeats - b.availableSeats)
+    .sort(
+      (a, b) =>
+        b.dailyVelocity - a.dailyVelocity || a.availableSeats - b.availableSeats
+    )
     .slice(0, 10);
 
   return {
@@ -638,7 +668,9 @@ const getAdminBookings = async ({
     .sort({ bookedAt: -1 })
     .lean();
 
-  const search = String(q || '').trim().toLowerCase();
+  const search = String(q || '')
+    .trim()
+    .toLowerCase();
   const filtered = search
     ? allBookings.filter((b) => {
         const idMatch = b._id.toString().toLowerCase().includes(search);
@@ -707,7 +739,9 @@ const getAdminCustomers = async ({ q = '', page = 1, limit = 15 } = {}) => {
     };
   });
 
-  const search = String(q || '').trim().toLowerCase();
+  const search = String(q || '')
+    .trim()
+    .toLowerCase();
   const filtered = search
     ? enriched.filter(
         (c) =>
@@ -716,7 +750,9 @@ const getAdminCustomers = async ({ q = '', page = 1, limit = 15 } = {}) => {
       )
     : enriched;
 
-  filtered.sort((a, b) => b.totalSpent - a.totalSpent || b.totalBookings - a.totalBookings);
+  filtered.sort(
+    (a, b) => b.totalSpent - a.totalSpent || b.totalBookings - a.totalBookings
+  );
 
   const { rows, pagination } = paginateItems(filtered, page, limit);
 

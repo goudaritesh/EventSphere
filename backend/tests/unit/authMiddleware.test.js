@@ -1,7 +1,10 @@
 process.env.JWT_SECRET =
   process.env.JWT_SECRET || 'test_secret_for_eventsphere_only';
 
-const { protect, authorizeRoles } = require('../../src/middleware/authMiddleware');
+const {
+  protect,
+  authorizeRoles,
+} = require('../../src/middleware/authMiddleware');
 const generateToken = require('../../src/utils/generateToken');
 const User = require('../../src/models/User');
 

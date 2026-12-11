@@ -173,7 +173,9 @@ const resendRegistrationOtp = async ({ email }) => {
   if (existingOtp) {
     const elapsedMs = Date.now() - existingOtp.lastSentAt.getTime();
     if (elapsedMs < OTP_RESEND_COOLDOWN_MS) {
-      const waitSeconds = Math.ceil((OTP_RESEND_COOLDOWN_MS - elapsedMs) / 1000);
+      const waitSeconds = Math.ceil(
+        (OTP_RESEND_COOLDOWN_MS - elapsedMs) / 1000
+      );
       throw new AppError(
         `Please wait ${waitSeconds}s before requesting a new OTP.`,
         429

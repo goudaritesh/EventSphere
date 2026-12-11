@@ -53,11 +53,6 @@ router.post(
 );
 
 // Authenticated customer booking route
-router.post(
-  '/:id/book',
-  protect,
-  validate(createBookingSchema),
-  createBooking
-);
+router.post('/:id/book', protect, validate(createBookingSchema), createBooking);
 
 module.exports = router;

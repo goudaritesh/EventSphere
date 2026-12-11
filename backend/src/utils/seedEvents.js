@@ -26,12 +26,42 @@ const VENUES = [
 ];
 
 const TITLE_PREFIXES = {
-  Concert: ['Indie Night', 'Symphony Live', 'Acoustic Sessions', 'Electronic Pulse'],
-  Conference: ['Cloud Summit', 'Product Leaders Forum', 'AI Builders Con', 'Design Systems Conf'],
-  Sports: ['Champions Cup', 'Pro Badminton Open', 'City Marathon Expo', 'Premier Futsal Clash'],
-  Theatre: ['Moonlight Stage', 'Classic Drama Fest', 'Improv Comedy Gala', 'Folk Heritage Show'],
-  Technology: ['JS Developer Summit', 'Full-Stack Meetup', 'DevSecOps Bootcamp', 'Open Source Day'],
-  Other: ['Food & Culture Fest', 'Startup Demo Day', 'Photography Walk', 'Creators Carnival'],
+  Concert: [
+    'Indie Night',
+    'Symphony Live',
+    'Acoustic Sessions',
+    'Electronic Pulse',
+  ],
+  Conference: [
+    'Cloud Summit',
+    'Product Leaders Forum',
+    'AI Builders Con',
+    'Design Systems Conf',
+  ],
+  Sports: [
+    'Champions Cup',
+    'Pro Badminton Open',
+    'City Marathon Expo',
+    'Premier Futsal Clash',
+  ],
+  Theatre: [
+    'Moonlight Stage',
+    'Classic Drama Fest',
+    'Improv Comedy Gala',
+    'Folk Heritage Show',
+  ],
+  Technology: [
+    'JS Developer Summit',
+    'Full-Stack Meetup',
+    'DevSecOps Bootcamp',
+    'Open Source Day',
+  ],
+  Other: [
+    'Food & Culture Fest',
+    'Startup Demo Day',
+    'Photography Walk',
+    'Creators Carnival',
+  ],
 };
 
 const PRICES = [299, 499, 750, 999, 1299, 1500, 1999, 2499, 3499, 4999];
@@ -44,7 +74,8 @@ const buildSeedEvents = (count = 120, nowMs = Date.now()) => {
     const category = CATEGORIES[i % CATEGORIES.length];
     const venue = VENUES[i % VENUES.length];
     const prefixes = TITLE_PREFIXES[category];
-    const titleBase = prefixes[Math.floor(i / CATEGORIES.length) % prefixes.length];
+    const titleBase =
+      prefixes[Math.floor(i / CATEGORIES.length) % prefixes.length];
     const edition = Math.floor(i / (CATEGORIES.length * prefixes.length)) + 1;
     const daysAhead = 3 + ((i * 3) % 300);
     const hourOffset = (i % 8) + 10;
@@ -71,7 +102,8 @@ const buildSeedEvents = (count = 120, nowMs = Date.now()) => {
 };
 
 const seedEvents = async (count = 120) => {
-  const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/eventsphere';
+  const uri =
+    process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/eventsphere';
   await connectDatabase(uri);
   await Event.init();
 

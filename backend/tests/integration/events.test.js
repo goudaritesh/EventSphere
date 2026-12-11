@@ -87,7 +87,9 @@ describe('POST /api/events', () => {
   });
 
   it('rejects unauthenticated requests with 401', async () => {
-    const response = await request(app).post('/api/events').send(baseEventData());
+    const response = await request(app)
+      .post('/api/events')
+      .send(baseEventData());
 
     expect(response.status).toBe(401);
   });

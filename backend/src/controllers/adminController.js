@@ -13,8 +13,12 @@ const respondWith = (serviceFn) => async (req, res, next) => {
 };
 
 module.exports = {
-  getDashboard: respondWith((req) => adminService.getDashboardOverview(req.query)),
-  getInventory: respondWith((req) => adminService.getInventoryReport(req.query)),
+  getDashboard: respondWith((req) =>
+    adminService.getDashboardOverview(req.query)
+  ),
+  getInventory: respondWith((req) =>
+    adminService.getInventoryReport(req.query)
+  ),
   getInventoryAlerts: respondWith(() => adminService.getInventoryAlerts()),
   getRevenueAnalytics: respondWith((req) =>
     adminService.getRevenueAnalytics(req.query)

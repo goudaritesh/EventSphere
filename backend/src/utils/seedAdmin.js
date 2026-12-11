@@ -4,7 +4,8 @@ const { connectDatabase, disconnectDatabase } = require('../config/database');
 const User = require('../models/User');
 
 const seedAdmin = async () => {
-  const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/eventsphere';
+  const uri =
+    process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/eventsphere';
   const name = process.env.ADMIN_NAME || 'EventSphere Admin';
   const email = (process.env.ADMIN_EMAIL || 'admin@eventsphere.local')
     .toLowerCase()

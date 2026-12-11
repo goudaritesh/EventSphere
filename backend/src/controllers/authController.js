@@ -10,7 +10,8 @@ const register = async (req, res, next) => {
     const result = await registerUser(req.body);
     return res.status(201).json({
       success: true,
-      message: 'Registration successful. Please verify the OTP sent to your email.',
+      message:
+        'Registration successful. Please verify the OTP sent to your email.',
       ...result,
     });
   } catch (error) {

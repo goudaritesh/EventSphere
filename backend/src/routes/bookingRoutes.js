@@ -1,8 +1,5 @@
 const express = require('express');
-const {
-  getBookings,
-  cancel,
-} = require('../controllers/bookingController');
+const { getBookings, cancel } = require('../controllers/bookingController');
 const { protect } = require('../middleware/authMiddleware');
 
 const router = express.Router();

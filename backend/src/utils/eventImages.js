@@ -5,9 +5,15 @@ const TITLE_IMAGE_RULES = [
   [/electronic|edm|dj|pulse|techno/i, '/images/events/electronic-pulse.jpg'],
   [/cloud|aws|devops|kubernetes/i, '/images/events/cloud-summit.jpg'],
   [/product|leaders|forum|business/i, '/images/events/product-leaders.jpg'],
-  [/ai\b|artificial intelligence|ml|machine learning/i, '/images/events/ai-builders.jpg'],
+  [
+    /ai\b|artificial intelligence|ml|machine learning/i,
+    '/images/events/ai-builders.jpg',
+  ],
   [/design|ui|ux|figma/i, '/images/events/design-systems.jpg'],
-  [/champion|cup|football|cricket|stadium/i, '/images/events/champions-cup.jpg'],
+  [
+    /champion|cup|football|cricket|stadium/i,
+    '/images/events/champions-cup.jpg',
+  ],
   [/badminton|tennis|shuttle/i, '/images/events/badminton-open.jpg'],
   [/marathon|run|race|athletics/i, '/images/events/marathon-expo.jpg'],
   [/futsal|soccer|turf/i, '/images/events/futsal-clash.jpg'],
@@ -44,7 +50,11 @@ const isSafeImageUrl = (value) => {
   );
 };
 
-const resolveEventImageUrl = ({ name = '', category = '', imageUrl = '' } = {}) => {
+const resolveEventImageUrl = ({
+  name = '',
+  category = '',
+  imageUrl = '',
+} = {}) => {
   if (isSafeImageUrl(imageUrl)) {
     return imageUrl.trim();
   }
@@ -55,14 +65,14 @@ const resolveEventImageUrl = ({ name = '', category = '', imageUrl = '' } = {}) 
     }
   }
 
-  const normalizedCategory = String(category || '').trim().toLowerCase();
+  const normalizedCategory = String(category || '')
+    .trim()
+    .toLowerCase();
   const categoryMatch = Object.entries(CATEGORY_DEFAULT_IMAGES).find(
     ([key]) => key.toLowerCase() === normalizedCategory
   );
 
-  return categoryMatch
-    ? categoryMatch[1]
-    : CATEGORY_DEFAULT_IMAGES.Other;
+  return categoryMatch ? categoryMatch[1] : CATEGORY_DEFAULT_IMAGES.Other;
 };
 
 module.exports = {

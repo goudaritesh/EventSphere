@@ -1,5 +1,7 @@
 const { generateTicketQr } = require('../../src/utils/ticketQr');
-const { buildWhatsAppTicketUrl } = require('../../src/services/whatsappService');
+const {
+  buildWhatsAppTicketUrl,
+} = require('../../src/services/whatsappService');
 
 describe('ticketQr and free WhatsApp Click-to-Chat unit tests', () => {
   it('generates a PNG data URL and buffer containing booking verification data', async () => {
