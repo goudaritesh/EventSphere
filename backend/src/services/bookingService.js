@@ -1,55 +1,47 @@
-const mongoose = require('mongoose');
 const Event = require('../models/Event');
 const Booking = require('../models/Booking');
 const AppError = require('../utils/AppError');
 const assertValidObjectId = require('../utils/validateObjectId');
+const { runInOptionalTransaction } = require('../utils/transactionHelper');
 
-let replicaSetSupportPromise = null;
-
-const isReplicaSetConnected = async () => {
-  if (!replicaSetSupportPromise) {
-    replicaSetSupportPromise = mongoose.connection.db
-      .admin()
-      .command({ hello: 1 })
-      .then((info) => Boolean(info && info.setName))
-      .catch(() => false);
+const reserveSeatsAtomically = async (eventId, tickets, now, session) => {
+  const existingEvent = await Event.findById(eventId).session(session);
+  if (!existingEvent) {
+    throw new AppError('Event not found', 404);
   }
-  return replicaSetSupportPromise;
+
+  if (existingEvent.dateTime <= now) {
+    throw new AppError('Cannot book a past or started event', 400);
+  }
+
+  const updatedEvent = await Event.findOneAndUpdate(
+    {
+      _id: eventId,
+      dateTime: { $gt: now },
+      availableSeats: { $gte: tickets },
+    },
+    { $inc: { availableSeats: -tickets } },
+    { new: true, session }
+  );
+
+  if (!updatedEvent) {
+    throw new AppError('Not enough seats available', 400);
+  }
+
+  return updatedEvent;
 };
 
 const bookTickets = async (userId, eventId, tickets) => {
   assertValidObjectId(eventId, 'event ID');
 
-  const executeBooking = async (session = null) => {
+  return runInOptionalTransaction(async (session) => {
     const now = new Date();
-    const existingEvent = await Event.findById(eventId).session(session);
-
-    if (!existingEvent) {
-      throw new AppError('Event not found', 404);
-    }
-
-    if (existingEvent.dateTime <= now) {
-      throw new AppError('Cannot book a past or started event', 400);
-    }
-
-    const updatedEvent = await Event.findOneAndUpdate(
-      {
-        _id: eventId,
-        dateTime: { $gt: now },
-        availableSeats: { $gte: tickets },
-      },
-      {
-        $inc: { availableSeats: -tickets },
-      },
-      {
-        new: true,
-        session,
-      }
+    const updatedEvent = await reserveSeatsAtomically(
+      eventId,
+      tickets,
+      now,
+      session
     );
-
-    if (!updatedEvent) {
-      throw new AppError('Not enough seats available', 400);
-    }
 
     const ticketPriceAtBooking = updatedEvent.ticketPrice;
     const totalPrice = ticketPriceAtBooking * tickets;
@@ -78,22 +70,7 @@ const bookTickets = async (userId, eventId, tickets) => {
       }
       throw error;
     }
-  };
-
-  if (await isReplicaSetConnected()) {
-    const session = await mongoose.startSession();
-    try {
-      let createdBooking;
-      await session.withTransaction(async () => {
-        createdBooking = await executeBooking(session);
-      });
-      return createdBooking;
-    } finally {
-      await session.endSession();
-    }
-  }
-
-  return executeBooking(null);
+  });
 };
 
 const getMyBookings = async (userId) => {
@@ -105,9 +82,8 @@ const getMyBookings = async (userId) => {
 const cancelBooking = async (bookingId, userId) => {
   assertValidObjectId(bookingId, 'booking ID');
 
-  const executeCancellation = async (session = null) => {
+  return runInOptionalTransaction(async (session) => {
     const booking = await Booking.findById(bookingId).session(session);
-
     if (!booking) {
       throw new AppError('Booking not found', 404);
     }
@@ -130,18 +106,9 @@ const cancelBooking = async (bookingId, userId) => {
     }
 
     const updatedBooking = await Booking.findOneAndUpdate(
-      {
-        _id: bookingId,
-        user: userId,
-        status: 'confirmed',
-      },
-      {
-        $set: { status: 'cancelled' },
-      },
-      {
-        new: true,
-        session,
-      }
+      { _id: bookingId, user: userId, status: 'confirmed' },
+      { $set: { status: 'cancelled' } },
+      { new: true, session }
     );
 
     if (!updatedBooking) {
@@ -165,22 +132,7 @@ const cancelBooking = async (bookingId, userId) => {
     }
 
     return updatedBooking;
-  };
-
-  if (await isReplicaSetConnected()) {
-    const session = await mongoose.startSession();
-    try {
-      let cancelledBooking;
-      await session.withTransaction(async () => {
-        cancelledBooking = await executeCancellation(session);
-      });
-      return cancelledBooking;
-    } finally {
-      await session.endSession();
-    }
-  }
-
-  return executeCancellation(null);
+  });
 };
 
 module.exports = {
