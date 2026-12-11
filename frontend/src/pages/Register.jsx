@@ -68,7 +68,7 @@ export default function Register() {
         setCooldown(60);
         setSuccessMessage(
           data.message ||
-            'Registration successful. Enter the 6-digit OTP sent to your email.'
+          'Registration successful. Enter the 6-digit OTP sent to your email.'
         );
       } else {
         navigate('/login', {
@@ -182,7 +182,7 @@ export default function Register() {
                   value={form.name}
                   onChange={handleChange}
                   required
-                  placeholder="Ritesh Kumar"
+                  placeholder="Enter Full Name"
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
                 />
               </div>
@@ -204,7 +204,7 @@ export default function Register() {
                   value={form.email}
                   onChange={handleChange}
                   required
-                  placeholder="ritesh@example.com"
+                  placeholder="Enter Email"
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
                 />
               </div>
@@ -249,7 +249,7 @@ export default function Register() {
                   type="tel"
                   value={form.whatsappNumber}
                   onChange={handleChange}
-                  placeholder="+919876543210"
+                  placeholder="Enter WhatsApp Number"
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
                 />
               </div>
