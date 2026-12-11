@@ -21,14 +21,43 @@ describe('Authentication Pages & ProtectedRoute', () => {
     vi.clearAllMocks();
   });
 
-  it('submits registration form and redirects to login with success notice', async () => {
+  it('submits registration form, shows OTP step, verifies OTP, and logs user in', async () => {
     const user = userEvent.setup();
-    api.post.mockResolvedValue({
-      data: {
-        success: true,
-        user: { id: '1', name: 'Ritesh', email: 'ritesh@example.com', role: 'customer' },
-        token: 'jwt-token',
-      },
+    api.post.mockImplementation((url) => {
+      if (url === '/auth/register') {
+        return Promise.resolve({
+          data: {
+            success: true,
+            requiresOtpVerification: true,
+            message:
+              'Registration successful. Please verify the OTP sent to your email.',
+            user: {
+              id: '1',
+              name: 'Ritesh Kumar',
+              email: 'ritesh@example.com',
+              role: 'customer',
+              isEmailVerified: false,
+            },
+          },
+        });
+      }
+      if (url === '/auth/verify-otp') {
+        return Promise.resolve({
+          data: {
+            success: true,
+            message: 'Email verified successfully',
+            user: {
+              id: '1',
+              name: 'Ritesh Kumar',
+              email: 'ritesh@example.com',
+              role: 'customer',
+              isEmailVerified: true,
+            },
+            token: 'verified-jwt-token',
+          },
+        });
+      }
+      return Promise.resolve({ data: {} });
     });
 
     render(
@@ -36,7 +65,7 @@ describe('Authentication Pages & ProtectedRoute', () => {
         <AuthProvider>
           <Routes>
             <Route path="/register" element={<Register />} />
-            <Route path="/login" element={<Login />} />
+            <Route path="/events" element={<div>Events Page</div>} />
           </Routes>
         </AuthProvider>
       </MemoryRouter>
@@ -47,11 +76,19 @@ describe('Authentication Pages & ProtectedRoute', () => {
     await user.type(screen.getByLabelText(/password/i), 'StrongPassword123');
     await user.click(screen.getByRole('button', { name: /register/i }));
 
+    const otpInput = await screen.findByLabelText(/verification code/i);
+    await user.type(otpInput, '123456');
+    await user.click(screen.getByRole('button', { name: /verify email/i }));
+
     await waitFor(() => {
-      expect(
-        screen.getByText(/registration successful\. please log in\./i)
-      ).toBeInTheDocument();
+      expect(api.post).toHaveBeenCalledWith('/auth/verify-otp', {
+        email: 'ritesh@example.com',
+        otp: '123456',
+      });
     });
+
+    expect(await screen.findByText('Events Page')).toBeInTheDocument();
+    expect(localStorage.getItem('token')).toBe('verified-jwt-token');
   });
 
   it('displays server error when login fails', async () => {
