@@ -1,19 +1,436 @@
 # EventSphere – Event Ticket Booking System
 
-A full-stack MERN (MongoDB, Express.js, React.js, Node.js) Event Ticket Booking System built using Test-Driven Development (TDD) for the Incubyte Software Craftsperson Apprentice assessment.
+A full-stack MERN (MongoDB, Express.js, React.js, Node.js) Event Ticket Booking System built using **Test-Driven Development (TDD)** for the **Incubyte Software Craftsperson Apprentice** assessment.
 
-> **Status:** In active development (Phase 1 — Project Setup & Test Environment).
+---
 
-## Project Structure
+## Table of Contents
+
+1. [Overview](#overview)
+2. [Problem Statement](#problem-statement)
+3. [Main Features](#main-features)
+4. [Technology Stack](#technology-stack)
+5. [Architecture Overview](#architecture-overview)
+6. [Folder Structure](#folder-structure)
+7. [Database Schema Overview](#database-schema-overview)
+8. [API Endpoint Documentation](#api-endpoint-documentation)
+9. [Installation & Setup Instructions](#installation--setup-instructions)
+10. [Environment Variables](#environment-variables)
+11. [MongoDB Setup](#mongodb-setup)
+12. [How to Run the Application](#how-to-run-the-application)
+13. [How to Run Tests](#how-to-run-tests)
+14. [Test Report](#test-report)
+15. [Screenshots](#screenshots)
+16. [Known Limitations](#known-limitations)
+17. [Future Improvements](#future-improvements)
+18. [My AI Usage](#my-ai-usage)
+
+---
+
+## Overview
+
+**EventSphere** enables customers to discover upcoming events, search and filter by multiple criteria, book tickets with immediate confirmation, and cancel eligible bookings before the event starts. Administrators manage the event catalog and ticket inventory through role-protected endpoints and an Admin Dashboard.
+
+---
+
+## Problem Statement
+
+Event ticketing platforms must maintain strict inventory consistency when multiple users browse and reserve seats simultaneously. Overselling seats, booking expired events, mutating historical booking prices when ticket prices change, or restoring seats twice on concurrent cancellations break core trust. EventSphere solves these with server-side validation, atomic conditional MongoDB updates (plus optional multi-document transactions on replica sets), booking-time price snapshots, and role-based access control.
+
+---
+
+## Main Features
+
+### Customer
+- Register and log in with JWT authentication (`bcrypt` password hashing).
+- Public registration strictly creates `customer` accounts (self-promotion to `admin` is blocked).
+- Browse all upcoming events sorted chronologically.
+- Search and filter events by `name`, `venue`, `category`, `startDate`/`endDate`, and `minPrice`/`maxPrice` (with server-side invalid-range rejection).
+- View event details, live seat availability, and total price calculation.
+- Book whole-number ticket quantities (`>= 1` and `<= availableSeats`) with immediate `confirmed` status.
+- View personal booking history (`My Bookings`) with preserved booking-time price snapshots.
+- Cancel confirmed bookings before the event starts, restoring seats exactly once.
+
+### Administrator
+- Provisioned securely via `npm run seed:admin` (never via public signup).
+- Create events with unique uppercase `eventCode` enforcement (`409` on duplicates).
+- Update event details without overwriting live `availableSeats` inventory.
+- Add seats atomically using MongoDB `$inc`.
+- Delete events without booking history (`409 Conflict` protects events that have bookings).
+
+### Booking & Concurrency Rules
+- Rejects zero, negative, boolean, and fractional ticket counts.
+- Rejects bookings and cancellations for events that have already started.
+- Prevents overselling under concurrent booking requests (`Promise.all` verified).
+- Prevents double seat restoration under concurrent cancellation requests (`Promise.all` verified).
+
+---
+
+## Technology Stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 18, JavaScript (ES6+), Vite 6, Tailwind CSS 3, React Router 7, Axios, Lucide Icons |
+| Backend | Node.js, Express.js, JavaScript (ES6+) |
+| Database | MongoDB, Mongoose 8 |
+| Auth & Security | JSON Web Tokens (`jsonwebtoken`), `bcrypt`, `helmet`, `cors`, `zod` |
+| Backend Testing | Jest, Supertest |
+| Frontend Testing | Vitest, React Testing Library, `jsdom` |
+| Code Quality | ESLint, Prettier |
+
+> **Stack Compatibility Note:** The assessment specification lists `Node.js/TypeScript (with Express/NestJS)` as the Node backend option. This project implements the Node.js + Express backend in plain JavaScript (ES6+) as requested; please confirm acceptance with the assessment reviewer if required.
+
+---
+
+## Architecture Overview
+
+```text
+React SPA (Vite + Tailwind CSS + Axios JWT Interceptor)
+        │
+        │ HTTP / JSON (REST API)
+        ▼
+Express App (helmet, cors, morgan, express.json)
+        │
+        ├── Middleware (Zod validate, JWT protect, RBAC authorizeRoles, errorMiddleware)
+        ▼
+Controllers (authController, eventController, bookingController)
+        │
+        ▼
+Services (authService, eventService, bookingService, transactionHelper)
+        │
+        ▼
+Mongoose Models (User, Event, Booking)
+        │
+        ▼
+MongoDB Database
+```
+
+---
+
+## Folder Structure
 
 ```text
 EventSphere/
-├── backend/       # Node.js + Express + MongoDB REST API
-├── frontend/      # React + Vite + Tailwind CSS SPA
-├── prompts/       # Complete, unedited AI conversation histories
+├── backend/
+│   ├── src/
+│   │   ├── config/database.js
+│   │   ├── controllers/
+│   │   │   ├── authController.js
+│   │   │   ├── bookingController.js
+│   │   │   └── eventController.js
+│   │   ├── middleware/
+│   │   │   ├── authMiddleware.js
+│   │   │   ├── errorMiddleware.js
+│   │   │   └── validate.js
+│   │   ├── models/
+│   │   │   ├── Booking.js
+│   │   │   ├── Event.js
+│   │   │   └── User.js
+│   │   ├── routes/
+│   │   │   ├── authRoutes.js
+│   │   │   ├── bookingRoutes.js
+│   │   │   └── eventRoutes.js
+│   │   ├── services/
+│   │   │   ├── authService.js
+│   │   │   ├── bookingService.js
+│   │   │   └── eventService.js
+│   │   ├── utils/
+│   │   │   ├── AppError.js
+│   │   │   ├── generateToken.js
+│   │   │   ├── seedAdmin.js
+│   │   │   ├── transactionHelper.js
+│   │   │   └── validateObjectId.js
+│   │   ├── validators/
+│   │   │   ├── authValidator.js
+│   │   │   ├── bookingValidator.js
+│   │   │   └── eventValidator.js
+│   │   ├── app.js
+│   │   └── server.js
+│   ├── tests/
+│   │   ├── integration/
+│   │   │   ├── auth.test.js
+│   │   │   ├── bookings.test.js
+│   │   │   ├── events.test.js
+│   │   │   └── health.test.js
+│   │   └── unit/
+│   │       └── authMiddleware.test.js
+│   ├── .env.example
+│   ├── eslint.config.js
+│   ├── jest.config.js
+│   └── package.json
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── AlertBanner.jsx
+│   │   │   ├── EventCard.jsx
+│   │   │   ├── ProtectedRoute.jsx
+│   │   │   ├── ProtectedRoute.test.jsx
+│   │   │   ├── Sidebar.jsx
+│   │   │   └── Tilt3D.jsx
+│   │   ├── context/
+│   │   │   ├── AuthContext.jsx
+│   │   │   └── AuthContext.test.jsx
+│   │   ├── layouts/
+│   │   │   └── MainLayout.jsx
+│   │   ├── pages/
+│   │   │   ├── AdminDashboard.jsx
+│   │   │   ├── EventDetails.jsx
+│   │   │   ├── Events.jsx
+│   │   │   ├── Events.test.jsx
+│   │   │   ├── Login.jsx
+│   │   │   ├── MyBookings.jsx
+│   │   │   ├── NotFound.jsx
+│   │   │   └── Register.jsx
+│   │   ├── services/api.js
+│   │   ├── tests/
+│   │   │   ├── AdminDashboard.test.jsx
+│   │   │   ├── App.test.jsx
+│   │   │   ├── AuthPages.test.jsx
+│   │   │   ├── EventsAndBooking.test.jsx
+│   │   │   └── setup.js
+│   │   ├── utils/
+│   │   │   ├── apiError.js
+│   │   │   ├── apiError.test.js
+│   │   │   └── formatters.js
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── .env.example
+│   ├── eslint.config.js
+│   ├── index.html
+│   ├── package.json
+│   ├── tailwind.config.js
+│   └── vite.config.js
+├── docs/
+│   └── TEST_REPORT.md
+├── prompts/
+├── screenshots/
+├── .gitignore
 └── README.md
 ```
 
+---
+
+## Database Schema Overview
+
+### `User`
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `name` | String | Required, trimmed |
+| `email` | String | Required, unique, lowercase, trimmed |
+| `password` | String | Required, min 8 chars, `select: false`, bcrypt-hashed |
+| `role` | String | Enum `['customer', 'admin']`, default `'customer'` |
+| `createdAt` / `updatedAt` | Date | Mongoose timestamps |
+
+### `Event`
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `eventCode` | String | Required, unique, uppercase, trimmed |
+| `name` | String | Required, trimmed |
+| `venue` | String | Required, trimmed |
+| `category` | String | Required, trimmed |
+| `dateTime` | Date | Required (future enforced on create/update) |
+| `ticketPrice` | Number | Required, `min: 0` |
+| `availableSeats` | Number | Required, integer, `min: 0` |
+| `createdAt` / `updatedAt` | Date | Mongoose timestamps |
+
+### `Booking`
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `user` | ObjectId | Ref `User`, required |
+| `event` | ObjectId | Ref `Event`, required |
+| `tickets` | Number | Required, integer, `min: 1` |
+| `ticketPriceAtBooking` | Number | Required, `min: 0` |
+| `totalPrice` | Number | Required, `min: 0` |
+| `bookedAt` | Date | Default `Date.now` |
+| `status` | String | Enum `['confirmed', 'cancelled']`, default `'confirmed'` |
+
+---
+
+## API Endpoint Documentation
+
+Base URL: `http://localhost:5000/api`
+
+| Method | Endpoint | Auth / Role | Description |
+| --- | --- | --- | --- |
+| `GET` | `/health` | Public | Health check (`{ success: true, message }`) |
+| `POST` | `/auth/register` | Public | Register a new customer (`role` forced to `customer`) |
+| `POST` | `/auth/login` | Public | Authenticate user and return `{ user, token }` |
+| `GET` | `/events` | Public | List upcoming events sorted by `dateTime` |
+| `GET` | `/events/search` | Public | Filter by `name`, `venue`, `category`, `startDate`, `endDate`, `minPrice`, `maxPrice` |
+| `GET` | `/events/:id` | Public | Fetch single event details |
+| `POST` | `/events` | Admin | Create an event (`409` on duplicate `eventCode`) |
+| `PUT` | `/events/:id` | Admin | Update event fields (`409` on duplicate `eventCode`) |
+| `DELETE` | `/events/:id` | Admin | Delete an event (`409` if booking history exists) |
+| `POST` | `/events/:id/add-seats` | Admin | Atomically add seats (`{ "seats": 50 }`) |
+| `POST` | `/events/:id/book` | Authenticated | Book tickets (`{ "tickets": 2 }`), decrements seats atomically |
+| `GET` | `/bookings/me` | Authenticated | List logged-in user's bookings with event info |
+| `POST` | `/bookings/:id/cancel` | Booking Owner | Cancel before event start and restore seats once |
+
+---
+
+## Installation & Setup Instructions
+
+### Prerequisites
+- Node.js (`v20+` LTS) and npm
+- MongoDB (local installation or MongoDB Atlas)
+- Git
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/goudaritesh/EventSphere.git
+cd EventSphere
+```
+
+### 2. Backend Setup
+```bash
+cd backend
+npm install
+```
+Copy `backend/.env.example` to `backend/.env` and set your local values (`MONGODB_URI`, `JWT_SECRET`, etc.).
+
+Provision an admin account (optional for admin UI testing):
+```bash
+# Ensure ADMIN_EMAIL and ADMIN_PASSWORD are set in backend/.env
+npm run seed:admin
+```
+
+### 3. Frontend Setup
+```bash
+cd ../frontend
+npm install
+```
+Copy `frontend/.env.example` to `frontend/.env` (`VITE_API_URL=http://localhost:5000/api`).
+
+---
+
+## Environment Variables
+
+### Backend (`backend/.env`)
+| Variable | Description | Example |
+| --- | --- | --- |
+| `PORT` | Express server port | `5000` |
+| `NODE_ENV` | Environment mode | `development` |
+| `MONGODB_URI` | MongoDB database URI | `mongodb://127.0.0.1:27017/eventsphere` |
+| `MONGODB_TEST_URI` | MongoDB URI used by Jest tests | `mongodb://127.0.0.1:27017/eventsphere_test` |
+| `JWT_SECRET` | Secret key for signing JWT tokens | *(strong random string)* |
+| `JWT_EXPIRES_IN` | JWT expiration window | `7d` |
+| `CLIENT_URL` | Allowed CORS frontend origin | `http://localhost:5173` |
+| `ADMIN_NAME` | Seeded admin display name | `EventSphere Admin` |
+| `ADMIN_EMAIL` | Seeded admin email | `admin@eventsphere.local` |
+| `ADMIN_PASSWORD` | Seeded admin password (min 8 chars) | *(strong password)* |
+
+### Frontend (`frontend/.env`)
+| Variable | Description | Example |
+| --- | --- | --- |
+| `VITE_API_URL` | Base URL for backend API | `http://localhost:5000/api` |
+
+---
+
+## MongoDB Setup
+
+EventSphere connects to a persistent MongoDB database (`eventsphere` for development, `eventsphere_test` for integration tests).
+
+- **Standalone Local MongoDB:** Works out of the box. `bookingService.js` detects standalone mode via `transactionHelper.js` and uses atomic single-document conditional `findOneAndUpdate` operations with compensating rollback so concurrent bookings cannot oversell seats and concurrent cancellations cannot restore seats twice.
+- **Replica Set (Multi-Document Transactions):** When connected to a MongoDB Atlas cluster or a local replica set (`mongod --replSet rs0` + `rs.initiate()`), `transactionHelper.js` automatically detects `setName` and executes booking/cancellation inside `session.withTransaction(...)`.
+
+---
+
+## How to Run the Application
+
+Open two terminals from the repository root:
+
+```bash
+# Terminal 1 — Backend API (http://localhost:5000)
+cd backend
+npm run dev
+```
+
+```bash
+# Terminal 2 — Frontend SPA (http://localhost:5173)
+cd frontend
+npm run dev
+```
+
+---
+
+## How to Run Tests
+
+### Backend Tests & Coverage (Requires Running MongoDB)
+```bash
+cd backend
+npm test
+npm run test:coverage
+npm run lint
+```
+
+### Frontend Tests, Lint & Production Build
+```bash
+cd frontend
+npm run test:run
+npm run lint
+npm run build
+```
+
+---
+
+## Test Report
+
+All automated test suites, coverage metrics, live HTTP end-to-end checks, and bug fixes are documented in [docs/TEST_REPORT.md](docs/TEST_REPORT.md):
+- **Backend (`jest --coverage --runInBand`):** 5 suites, **48/48 tests passed** (`91.21%` statements, `78.67%` branches, `96.07%` functions, `91.17%` lines), 0 ESLint errors.
+- **Frontend (`vitest run`):** 8 test files, **21/21 tests passed**, 0 ESLint errors, `vite build` succeeded.
+- **Live HTTP + MongoDB E2E Check:** Verified full registration, login, RBAC, event creation, seat addition, search, booking, history, deletion guard (`409`), and cancellation/seat restoration (`200`).
+
+---
+
+## Screenshots
+
+Place captured UI screenshots in `screenshots/`:
+- `screenshots/01-login.png` — Login screen
+- `screenshots/02-register.png` — Registration screen
+- `screenshots/03-events.png` — Upcoming events, 3D Spotlight Pass, and search/filter bar
+- `screenshots/04-event-details.png` — Event details and ticket booking checkout
+- `screenshots/05-my-bookings.png` — Customer booking ticket stubs and cancellation
+- `screenshots/06-admin-dashboard.png` — Admin KPI cards, event form, and management table
+- `screenshots/07-mobile-view.png` — Responsive mobile view (`375px`)
+
+*(Capture and add live screenshots after running the app locally before final submission.)*
+
+---
+
+## Known Limitations
+
+- **JavaScript vs. TypeScript Backend:** Built with Node.js + Express + JavaScript (ES6+) as requested; confirm acceptance with Incubyte since the assessment prompt lists `Node.js/TypeScript`.
+- **Browser Automation Verification:** Automated Chrome DevTools verification could not run locally because `chrome-devtools-mcp@1.16.0` requires Node `^20.19.0` while the local machine runs `v20.17.0`; UI tests were verified using Vitest + React Testing Library (`jsdom`) and `vite build`, alongside live Express + MongoDB HTTP tests.
+- **Standalone MongoDB:** Multi-document Mongoose transactions require a MongoDB replica set; standalone MongoDB falls back to atomic conditional `findOneAndUpdate` + compensating rollback.
+
+---
+
+## Future Improvements
+
+- Migrate backend to TypeScript if required by the reviewer.
+- Add pagination and sorting options on `GET /api/events` and `GET /api/bookings/me`.
+- Add rate limiting on authentication routes (`express-rate-limit`) and refresh token rotation.
+- Deploy backend and frontend to cloud hosting and add CI/CD GitHub Actions workflows.
+
+---
+
 ## My AI Usage
 
-_This section will be updated throughout development with honest details of AI tools used, prompts, reviews, and personal contributions._
+### AI Tools Used
+- **ChatGPT:** Used during project planning to review requirements, map out the phase-by-phase roadmap, design database schemas/API endpoints, and prepare TDD checklists.
+- **Antigravity (AI Coding Assistant):** Used across Phases 1–7 to write failing tests first (RED), implement backend and frontend modules (GREEN), refactor shared helpers (REFACTOR), execute Jest/Vitest/ESLint/Vite build checks, run live Express + MongoDB verification, and prepare documentation.
+
+### How AI Assisted
+- Translating business rules (atomic seat locking, booking-time price snapshots, owner-only cancellation, booking-history delete protection) into Supertest integration tests and Vitest component tests.
+- Designing `transactionHelper.js` so booking and cancellation work atomically on both standalone local MongoDB and replica-set deployments.
+- Building the Tailwind CSS dark glassmorphic bento UI, 3D tilt/floating pass animations, and unified `getApiErrorMessage` error handling.
+
+### Personal Contribution, Review & Verification
+- Confirmed every phase plan and technology choice before implementation.
+- Reviewed all generated code, business rules, and commit diffs with Red → Green → Refactor Git history preserved and AI co-authorship trailers included.
+- Observed and verified all automated test runs (`48/48` backend, `21/21` frontend), ESLint checks, Vite production builds, and live Express + MongoDB HTTP workflow checks.
+- **Challenge Resolved:** Discovered that local Windows MongoDB runs as a standalone server (`setName` undefined), which rejects `session.withTransaction()`. Reviewed and verified the `runInOptionalTransaction` fallback using atomic `findOneAndUpdate` conditional queries and compensating updates backed by concurrency tests.
+
+### Reflection
+Using AI in a strict phase-by-phase TDD loop kept tests ahead of implementation and caught subtle edge cases early—such as Zod boolean coercion on ticket counts, `availableSeats` overwrite hazards during admin event edits, and standalone vs. replica-set MongoDB behavior. Every AI-assisted change still required running real tests against real MongoDB and inspecting the exact outputs.
