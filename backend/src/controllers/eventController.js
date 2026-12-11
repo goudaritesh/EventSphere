@@ -1,0 +1,108 @@
+const {
+  createEvent,
+  getUpcomingEvents,
+  getEventById,
+  searchEvents,
+  updateEvent,
+  deleteEvent,
+  addEventSeats,
+} = require('../services/eventService');
+
+const create = async (req, res, next) => {
+  try {
+    const event = await createEvent(req.body);
+    return res.status(201).json({
+      success: true,
+      message: 'Event created successfully',
+      event,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const getAll = async (_req, res, next) => {
+  try {
+    const events = await getUpcomingEvents();
+    return res.status(200).json({
+      success: true,
+      count: events.length,
+      events,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const getOne = async (req, res, next) => {
+  try {
+    const event = await getEventById(req.params.id);
+    return res.status(200).json({
+      success: true,
+      event,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const search = async (req, res, next) => {
+  try {
+    const events = await searchEvents(req.query);
+    return res.status(200).json({
+      success: true,
+      count: events.length,
+      events,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const update = async (req, res, next) => {
+  try {
+    const event = await updateEvent(req.params.id, req.body);
+    return res.status(200).json({
+      success: true,
+      message: 'Event updated successfully',
+      event,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const remove = async (req, res, next) => {
+  try {
+    await deleteEvent(req.params.id);
+    return res.status(200).json({
+      success: true,
+      message: 'Event deleted successfully',
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const addSeats = async (req, res, next) => {
+  try {
+    const event = await addEventSeats(req.params.id, req.body.seats);
+    return res.status(200).json({
+      success: true,
+      message: 'Seats added successfully',
+      event,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+module.exports = {
+  create,
+  getAll,
+  getOne,
+  search,
+  update,
+  remove,
+  addSeats,
+};
