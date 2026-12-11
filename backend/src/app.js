@@ -4,6 +4,10 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 
 const authRoutes = require('./routes/authRoutes');
+const {
+  notFoundHandler,
+  errorHandler,
+} = require('./middleware/errorMiddleware');
 
 const app = express();
 
@@ -28,19 +32,7 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/auth', authRoutes);
 
-app.use((_req, res) => {
-  res.status(404).json({
-    success: false,
-    message: 'Route not found',
-  });
-});
-
-app.use((err, _req, res, _next) => {
-  const statusCode = err.statusCode || 500;
-  res.status(statusCode).json({
-    success: false,
-    message: statusCode === 500 ? 'Internal server error' : err.message,
-  });
-});
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 module.exports = app;

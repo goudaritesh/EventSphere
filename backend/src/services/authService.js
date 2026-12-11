@@ -1,17 +1,30 @@
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
 const generateToken = require('../utils/generateToken');
+const AppError = require('../utils/AppError');
 
 const SALT_ROUNDS = 12;
+
+const buildAuthResponse = (user) => {
+  const token = generateToken(user._id.toString(), user.role);
+
+  return {
+    user: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    },
+    token,
+  };
+};
 
 const registerUser = async ({ name, email, password }) => {
   const normalizedEmail = email.toLowerCase().trim();
 
   const existingUser = await User.findOne({ email: normalizedEmail });
   if (existingUser) {
-    const error = new Error('Email is already registered');
-    error.statusCode = 409;
-    throw error;
+    throw new AppError('Email is already registered', 409);
   }
 
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
@@ -24,22 +37,10 @@ const registerUser = async ({ name, email, password }) => {
       role: 'customer',
     });
 
-    const token = generateToken(user._id.toString(), user.role);
-
-    return {
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-      token,
-    };
+    return buildAuthResponse(user);
   } catch (error) {
     if (error.code === 11000) {
-      const duplicateError = new Error('Email is already registered');
-      duplicateError.statusCode = 409;
-      throw duplicateError;
+      throw new AppError('Email is already registered', 409);
     }
     throw error;
   }
@@ -51,29 +52,15 @@ const loginUser = async ({ email, password }) => {
   }).select('+password');
 
   if (!user) {
-    const error = new Error('Invalid email or password');
-    error.statusCode = 401;
-    throw error;
+    throw new AppError('Invalid email or password', 401);
   }
 
   const isPasswordCorrect = await bcrypt.compare(password, user.password);
   if (!isPasswordCorrect) {
-    const error = new Error('Invalid email or password');
-    error.statusCode = 401;
-    throw error;
+    throw new AppError('Invalid email or password', 401);
   }
 
-  const token = generateToken(user._id.toString(), user.role);
-
-  return {
-    user: {
-      id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-    },
-    token,
-  };
+  return buildAuthResponse(user);
 };
 
 module.exports = {
