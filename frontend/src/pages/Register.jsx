@@ -4,7 +4,7 @@ import { User, Mail, Lock, Ticket, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import AlertBanner from '../components/AlertBanner';
 import Tilt3D from '../components/Tilt3D';
-import { extractApiError } from '../utils/formatters';
+import { getApiErrorMessage } from '../utils/apiError';
 
 export default function Register() {
   const { register } = useAuth();
@@ -36,7 +36,7 @@ export default function Register() {
         state: { message: 'Registration successful. Please log in.' },
       });
     } catch (err) {
-      setError(extractApiError(err, 'Registration failed.'));
+      setError(getApiErrorMessage(err, 'Registration failed.'));
     } finally {
       setLoading(false);
     }

@@ -14,7 +14,8 @@ import api from '../services/api';
 import EventCard from '../components/EventCard';
 import AlertBanner from '../components/AlertBanner';
 import Tilt3D from '../components/Tilt3D';
-import { extractApiError, formatCurrency } from '../utils/formatters';
+import { getApiErrorMessage } from '../utils/apiError';
+import { formatCurrency } from '../utils/formatters';
 
 const CATEGORIES = [
   'Concert',
@@ -48,7 +49,7 @@ export default function Events() {
       const response = await api.get('/events');
       setEvents(response.data.events || []);
     } catch (err) {
-      setError(extractApiError(err, 'Failed to load upcoming events.'));
+      setError(getApiErrorMessage(err, 'Failed to load upcoming events.'));
     } finally {
       setLoading(false);
     }
@@ -74,7 +75,7 @@ export default function Events() {
       const response = await api.get('/events/search', { params });
       setEvents(response.data.events || []);
     } catch (err) {
-      setError(extractApiError(err, 'Failed to search events.'));
+      setError(getApiErrorMessage(err, 'Failed to search events.'));
     } finally {
       setLoading(false);
     }

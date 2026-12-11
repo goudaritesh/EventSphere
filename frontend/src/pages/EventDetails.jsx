@@ -15,11 +15,8 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import AlertBanner from '../components/AlertBanner';
 import Tilt3D from '../components/Tilt3D';
-import {
-  extractApiError,
-  formatCurrency,
-  formatDateTime,
-} from '../utils/formatters';
+import { getApiErrorMessage } from '../utils/apiError';
+import { formatCurrency, formatDateTime } from '../utils/formatters';
 
 export default function EventDetails() {
   const { id } = useParams();
@@ -41,7 +38,7 @@ export default function EventDetails() {
         const response = await api.get(`/events/${id}`);
         setEvent(response.data.event);
       } catch (err) {
-        setError(extractApiError(err, 'Failed to load event details.'));
+        setError(getApiErrorMessage(err, 'Failed to load event details.'));
       } finally {
         setLoading(false);
       }
@@ -134,7 +131,7 @@ export default function EventDetails() {
         // Optimistic seat decrement above already reflects the confirmed booking.
       }
     } catch (err) {
-      setError(extractApiError(err, 'Unable to complete booking.'));
+      setError(getApiErrorMessage(err, 'Unable to complete booking.'));
     } finally {
       setSubmitting(false);
     }

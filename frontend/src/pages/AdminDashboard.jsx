@@ -12,11 +12,8 @@ import {
 import api from '../services/api';
 import AlertBanner from '../components/AlertBanner';
 import Tilt3D from '../components/Tilt3D';
-import {
-  extractApiError,
-  formatCurrency,
-  formatDateTime,
-} from '../utils/formatters';
+import { getApiErrorMessage } from '../utils/apiError';
+import { formatCurrency, formatDateTime } from '../utils/formatters';
 
 const CATEGORIES = [
   'Concert',
@@ -61,7 +58,7 @@ export default function AdminDashboard() {
       const response = await api.get('/events');
       setEvents(response.data.events || []);
     } catch (err) {
-      setError(extractApiError(err, 'Failed to load events.'));
+      setError(getApiErrorMessage(err, 'Failed to load events.'));
     } finally {
       setLoading(false);
     }
@@ -118,7 +115,7 @@ export default function AdminDashboard() {
       }
       resetForm();
     } catch (err) {
-      setError(extractApiError(err, 'Failed to save event.'));
+      setError(getApiErrorMessage(err, 'Failed to save event.'));
     } finally {
       setSubmitting(false);
     }
@@ -148,7 +145,7 @@ export default function AdminDashboard() {
       if (editingId === eventId) resetForm();
       setSuccessMessage('Event deleted successfully.');
     } catch (err) {
-      setError(extractApiError(err, 'Failed to delete event.'));
+      setError(getApiErrorMessage(err, 'Failed to delete event.'));
     }
   };
 
@@ -173,7 +170,7 @@ export default function AdminDashboard() {
       setSeatInputs((prev) => ({ ...prev, [eventId]: '' }));
       setSuccessMessage('Seats added successfully.');
     } catch (err) {
-      setError(extractApiError(err, 'Failed to add seats.'));
+      setError(getApiErrorMessage(err, 'Failed to add seats.'));
     }
   };
 

@@ -4,11 +4,8 @@ import { Calendar, MapPin, Ticket, ArrowRight, QrCode } from 'lucide-react';
 import api from '../services/api';
 import AlertBanner from '../components/AlertBanner';
 import Tilt3D from '../components/Tilt3D';
-import {
-  extractApiError,
-  formatCurrency,
-  formatDateTime,
-} from '../utils/formatters';
+import { getApiErrorMessage } from '../utils/apiError';
+import { formatCurrency, formatDateTime } from '../utils/formatters';
 
 export default function MyBookings() {
   const [bookings, setBookings] = useState([]);
@@ -25,7 +22,7 @@ export default function MyBookings() {
         const response = await api.get('/bookings/me');
         setBookings(response.data.bookings || []);
       } catch (err) {
-        setError(extractApiError(err, 'Failed to load your bookings.'));
+        setError(getApiErrorMessage(err, 'Failed to load your bookings.'));
       } finally {
         setLoading(false);
       }
@@ -52,7 +49,7 @@ export default function MyBookings() {
         response.data.message || 'Booking cancelled successfully.'
       );
     } catch (err) {
-      setError(extractApiError(err, 'Failed to cancel booking.'));
+      setError(getApiErrorMessage(err, 'Failed to cancel booking.'));
     } finally {
       setCancellingId('');
     }
