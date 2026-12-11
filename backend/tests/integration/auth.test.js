@@ -5,15 +5,29 @@ const request = require('supertest');
 const mongoose = require('mongoose');
 const app = require('../../src/app');
 const User = require('../../src/models/User');
+const OtpVerification = require('../../src/models/OtpVerification');
+const emailService = require('../../src/services/emailService');
 
 const TEST_DB_URI =
   process.env.MONGODB_TEST_URI || 'mongodb://127.0.0.1:27017/eventsphere_test';
 
+let capturedOtp = null;
+
 beforeAll(async () => {
   await mongoose.connect(TEST_DB_URI);
+  await User.init();
+});
+
+beforeEach(async () => {
+  capturedOtp = null;
+  jest.spyOn(emailService, 'sendOtpEmail').mockImplementation(async (_to, otp) => {
+    capturedOtp = otp;
+    return { messageId: 'test-message-id' };
+  });
 });
 
 afterEach(async () => {
+  jest.restoreAllMocks();
   const collections = mongoose.connection.collections;
   for (const key of Object.keys(collections)) {
     await collections[key].deleteMany({});
@@ -25,7 +39,7 @@ afterAll(async () => {
 });
 
 describe('POST /api/auth/register', () => {
-  it('registers a new customer, hashes the password, and returns a JWT token', async () => {
+  it('registers an unverified customer, hashes password and OTP, and sends verification email', async () => {
     const response = await request(app).post('/api/auth/register').send({
       name: 'Ritesh Kumar',
       email: 'ritesh@example.com',
@@ -34,10 +48,15 @@ describe('POST /api/auth/register', () => {
 
     expect(response.status).toBe(201);
     expect(response.body.success).toBe(true);
+    expect(response.body.requiresOtpVerification).toBe(true);
     expect(response.body.user.email).toBe('ritesh@example.com');
     expect(response.body.user.role).toBe('customer');
+    expect(response.body.user.isEmailVerified).toBe(false);
     expect(response.body.user.password).toBeUndefined();
-    expect(response.body.token).toBeDefined();
+    expect(response.body.token).toBeUndefined();
+
+    expect(emailService.sendOtpEmail).toHaveBeenCalledTimes(1);
+    expect(capturedOtp).toMatch(/^\d{6}$/);
 
     const storedUser = await User.findOne({ email: 'ritesh@example.com' }).select(
       '+password'
@@ -45,6 +64,14 @@ describe('POST /api/auth/register', () => {
     expect(storedUser).not.toBeNull();
     expect(storedUser.password).not.toBe('StrongPassword123');
     expect(storedUser.password.startsWith('$2')).toBe(true);
+
+    const otpRecord = await OtpVerification.findOne({
+      email: 'ritesh@example.com',
+      purpose: 'EMAIL_VERIFICATION',
+    });
+    expect(otpRecord).not.toBeNull();
+    expect(otpRecord.otpHash).not.toBe(capturedOtp);
+    expect(otpRecord.otpHash.startsWith('$2')).toBe(true);
   });
 
   it('prevents self-assignment of admin role during public registration', async () => {
@@ -108,6 +135,105 @@ describe('POST /api/auth/register', () => {
   });
 });
 
+describe('POST /api/auth/verify-otp & /api/auth/resend-otp', () => {
+  beforeEach(async () => {
+    await request(app).post('/api/auth/register').send({
+      name: 'Ritesh Kumar',
+      email: 'ritesh@example.com',
+      password: 'StrongPassword123',
+    });
+  });
+
+  it('verifies valid OTP, marks user verified, issues JWT, and invalidates OTP', async () => {
+    const verifyRes = await request(app).post('/api/auth/verify-otp').send({
+      email: 'ritesh@example.com',
+      otp: capturedOtp,
+    });
+
+    expect(verifyRes.status).toBe(200);
+    expect(verifyRes.body.success).toBe(true);
+    expect(verifyRes.body.user.isEmailVerified).toBe(true);
+    expect(verifyRes.body.token).toBeDefined();
+
+    const reusedRes = await request(app).post('/api/auth/verify-otp').send({
+      email: 'ritesh@example.com',
+      otp: capturedOtp,
+    });
+    expect(reusedRes.status).toBe(400);
+  });
+
+  it('rejects incorrect OTP and locks after 5 failed attempts', async () => {
+    const wrongOtp = capturedOtp === '000000' ? '111111' : '000000';
+
+    for (let i = 0; i < 4; i += 1) {
+      const attempt = await request(app).post('/api/auth/verify-otp').send({
+        email: 'ritesh@example.com',
+        otp: wrongOtp,
+      });
+      expect(attempt.status).toBe(400);
+    }
+
+    const fifthAttempt = await request(app).post('/api/auth/verify-otp').send({
+      email: 'ritesh@example.com',
+      otp: wrongOtp,
+    });
+    expect(fifthAttempt.status).toBe(429);
+
+    const validAfterLock = await request(app).post('/api/auth/verify-otp').send({
+      email: 'ritesh@example.com',
+      otp: capturedOtp,
+    });
+    expect(validAfterLock.status).toBe(429);
+  });
+
+  it('rejects expired OTP with 400', async () => {
+    await OtpVerification.updateOne(
+      { email: 'ritesh@example.com' },
+      { $set: { expiresAt: new Date(Date.now() - 10_000) } }
+    );
+
+    const response = await request(app).post('/api/auth/verify-otp').send({
+      email: 'ritesh@example.com',
+      otp: capturedOtp,
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  it('enforces resend cooldown and issues fresh OTP after cooldown expires', async () => {
+    const immediateResend = await request(app)
+      .post('/api/auth/resend-otp')
+      .send({ email: 'ritesh@example.com' });
+    expect(immediateResend.status).toBe(429);
+
+    await OtpVerification.updateOne(
+      { email: 'ritesh@example.com' },
+      { $set: { lastSentAt: new Date(Date.now() - 65_000) } }
+    );
+
+    const oldOtp = capturedOtp;
+    const resendRes = await request(app)
+      .post('/api/auth/resend-otp')
+      .send({ email: 'ritesh@example.com' });
+    expect(resendRes.status).toBe(200);
+    expect(capturedOtp).toMatch(/^\d{6}$/);
+
+    if (oldOtp !== capturedOtp) {
+      const oldAttempt = await request(app).post('/api/auth/verify-otp').send({
+        email: 'ritesh@example.com',
+        otp: oldOtp,
+      });
+      expect(oldAttempt.status).toBe(400);
+    }
+
+    const newAttempt = await request(app).post('/api/auth/verify-otp').send({
+      email: 'ritesh@example.com',
+      otp: capturedOtp,
+    });
+    expect(newAttempt.status).toBe(200);
+  });
+});
+
 describe('POST /api/auth/login', () => {
   const user = {
     name: 'Ritesh Kumar',
@@ -119,7 +245,22 @@ describe('POST /api/auth/login', () => {
     await request(app).post('/api/auth/register').send(user);
   });
 
-  it('logs in with valid credentials and returns JWT token', async () => {
+  it('blocks login with 403 until email OTP is verified', async () => {
+    const response = await request(app).post('/api/auth/login').send({
+      email: user.email,
+      password: user.password,
+    });
+
+    expect(response.status).toBe(403);
+    expect(response.body.success).toBe(false);
+  });
+
+  it('logs in with valid credentials after OTP verification and returns JWT token', async () => {
+    await request(app).post('/api/auth/verify-otp').send({
+      email: user.email,
+      otp: capturedOtp,
+    });
+
     const response = await request(app).post('/api/auth/login').send({
       email: user.email,
       password: user.password,
@@ -129,10 +270,16 @@ describe('POST /api/auth/login', () => {
     expect(response.body.success).toBe(true);
     expect(response.body.token).toBeDefined();
     expect(response.body.user.email).toBe(user.email);
+    expect(response.body.user.isEmailVerified).toBe(true);
     expect(response.body.user.password).toBeUndefined();
   });
 
   it('rejects an incorrect password with 401', async () => {
+    await request(app).post('/api/auth/verify-otp').send({
+      email: user.email,
+      otp: capturedOtp,
+    });
+
     const response = await request(app).post('/api/auth/login').send({
       email: user.email,
       password: 'WrongPassword123',
