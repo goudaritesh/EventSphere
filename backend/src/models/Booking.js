@@ -1,0 +1,53 @@
+const mongoose = require('mongoose');
+
+const bookingSchema = new mongoose.Schema(
+  {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    event: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Event',
+      required: true,
+    },
+    tickets: {
+      type: Number,
+      required: true,
+      min: 1,
+      validate: {
+        validator: Number.isInteger,
+        message: 'Ticket quantity must be a whole number',
+      },
+    },
+    ticketPriceAtBooking: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    totalPrice: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    bookedAt: {
+      type: Date,
+      default: Date.now,
+    },
+    status: {
+      type: String,
+      enum: ['confirmed', 'cancelled'],
+      default: 'confirmed',
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+bookingSchema.index({ user: 1, bookedAt: -1 });
+
+const Booking = mongoose.model('Booking', bookingSchema);
+
+module.exports = Booking;

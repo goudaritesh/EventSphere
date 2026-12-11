@@ -1,4 +1,5 @@
 const Event = require('../models/Event');
+const Booking = require('../models/Booking');
 const AppError = require('../utils/AppError');
 const assertValidObjectId = require('../utils/validateObjectId');
 
@@ -158,11 +159,18 @@ const updateEvent = async (eventId, data) => {
 const deleteEvent = async (eventId) => {
   assertValidObjectId(eventId, 'event ID');
 
-  const event = await Event.findByIdAndDelete(eventId);
-  if (!event) {
+  const existingEvent = await Event.findById(eventId);
+  if (!existingEvent) {
     throw new AppError('Event not found', 404);
   }
-  return event;
+
+  const hasBookings = await Booking.exists({ event: eventId });
+  if (hasBookings) {
+    throw new AppError('Cannot delete an event with booking history', 409);
+  }
+
+  await Event.findByIdAndDelete(eventId);
+  return existingEvent;
 };
 
 const addEventSeats = async (eventId, seats) => {

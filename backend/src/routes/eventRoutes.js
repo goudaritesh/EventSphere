@@ -8,6 +8,7 @@ const {
   remove,
   addSeats,
 } = require('../controllers/eventController');
+const { createBooking } = require('../controllers/bookingController');
 const { protect, authorizeRoles } = require('../middleware/authMiddleware');
 const validate = require('../middleware/validate');
 const {
@@ -15,6 +16,7 @@ const {
   updateEventSchema,
   addSeatsSchema,
 } = require('../validators/eventValidator');
+const { createBookingSchema } = require('../validators/bookingValidator');
 
 const router = express.Router();
 
@@ -48,6 +50,14 @@ router.post(
   authorizeRoles('admin'),
   validate(addSeatsSchema),
   addSeats
+);
+
+// Authenticated customer booking route
+router.post(
+  '/:id/book',
+  protect,
+  validate(createBookingSchema),
+  createBooking
 );
 
 module.exports = router;
