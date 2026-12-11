@@ -3,13 +3,13 @@ export default function AlertBanner({ variant = 'error', message }) {
 
   const styles =
     variant === 'success'
-      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-      : 'border-red-200 bg-red-50 text-red-700';
+      ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-200'
+      : 'border-rose-400/30 bg-rose-500/15 text-rose-200';
 
   return (
     <div
       role={variant === 'error' ? 'alert' : 'status'}
-      className={`rounded-xl border px-4 py-3 text-sm ${styles}`}
+      className={`rounded-2xl border px-4 py-3 text-sm backdrop-blur-md ${styles}`}
     >
       {message}
     </div>

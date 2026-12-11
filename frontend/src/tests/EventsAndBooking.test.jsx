@@ -58,9 +58,10 @@ describe('Events, EventDetails, and MyBookings', () => {
       </MemoryRouter>
     );
 
-    expect(
-      await screen.findByText('JavaScript Developer Conference')
-    ).toBeInTheDocument();
+    const eventHeadings = await screen.findAllByText(
+      'JavaScript Developer Conference'
+    );
+    expect(eventHeadings.length).toBeGreaterThan(0);
 
     await user.type(screen.getByPlaceholderText(/search by event name/i), 'Music');
     await user.click(screen.getByRole('button', { name: /search/i }));
@@ -104,9 +105,10 @@ describe('Events, EventDetails, and MyBookings', () => {
       </MemoryRouter>
     );
 
-    expect(
-      await screen.findByText('JavaScript Developer Conference')
-    ).toBeInTheDocument();
+    const eventHeadings = await screen.findAllByText(
+      'JavaScript Developer Conference'
+    );
+    expect(eventHeadings.length).toBeGreaterThan(0);
 
     const qtyInput = screen.getByLabelText(/number of tickets/i);
     await user.clear(qtyInput);
@@ -196,9 +198,10 @@ describe('Events, EventDetails, and MyBookings', () => {
       </MemoryRouter>
     );
 
-    expect(
-      await screen.findByText('JavaScript Developer Conference')
-    ).toBeInTheDocument();
+    const eventHeadings = await screen.findAllByText(
+      'JavaScript Developer Conference'
+    );
+    expect(eventHeadings.length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole('button', { name: /cancel booking/i }));
 

@@ -8,11 +8,13 @@ import {
   IndianRupee,
   CalendarDays,
   Ticket,
+  TrendingUp,
 } from 'lucide-react';
 import api from '../services/api';
 import EventCard from '../components/EventCard';
 import AlertBanner from '../components/AlertBanner';
-import { extractApiError } from '../utils/formatters';
+import Tilt3D from '../components/Tilt3D';
+import { extractApiError, formatCurrency } from '../utils/formatters';
 
 const CATEGORIES = [
   'Concert',
@@ -102,76 +104,159 @@ export default function Events() {
     fetchUpcomingEvents();
   };
 
+  const totalSeatsAvailable = events.reduce(
+    (sum, item) => sum + Number(item.availableSeats || 0),
+    0
+  );
+  const spotlightEvent = events[0];
+
   return (
     <div className="space-y-8">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-900 px-6 py-10 text-white shadow-xl sm:px-10 sm:py-12">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-fuchsia-500/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-indigo-500/20 blur-3xl" />
-
-        <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-          <div className="max-w-2xl space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-indigo-200 backdrop-blur">
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-              Live Experiences & Instant Tickets
-            </span>
-            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Upcoming Events
-            </h1>
-            <p className="text-sm text-indigo-100/90 sm:text-base">
-              Discover standout concerts, tech conferences, sports matchups, and
-              theatre shows. Filter by venue, dates, or budget and lock in your
-              seats in seconds.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur">
-              <p className="text-xs text-indigo-200">Showing</p>
-              <p className="text-xl font-extrabold">{events.length} Events</p>
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#19142B] via-[#131020] to-[#0E0C18] p-6 sm:p-8 shadow-2xl lg:col-span-8">
+          <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-fuchsia-600/20 blur-3xl" />
+          <div className="relative z-10 flex h-full flex-col justify-between gap-6">
+            <div className="space-y-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/25 bg-violet-500/15 px-3 py-1 text-xs font-bold text-violet-200">
+                <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                Curated Live Experiences
+              </span>
+              <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                Upcoming Events
+              </h1>
+              <p className="max-w-xl text-sm text-slate-300">
+                Discover concerts, conferences, sports, and theatre shows.
+                Reserve seats atomically with instant digital ticket passes.
+              </p>
             </div>
-            <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur">
-              <p className="text-xs text-indigo-200">Booking</p>
-              <p className="text-xl font-extrabold">Instant</p>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 backdrop-blur-md">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Upcoming
+                </p>
+                <p className="mt-1 text-2xl font-extrabold text-white">
+                  {events.length}
+                </p>
+                <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
+                  <TrendingUp className="h-3 w-3" /> Live
+                </span>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 backdrop-blur-md">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Seats Open
+                </p>
+                <p className="mt-1 text-2xl font-extrabold text-violet-300">
+                  {totalSeatsAvailable}
+                </p>
+                <span className="mt-1 inline-block text-[11px] font-semibold text-slate-400">
+                  Real-time count
+                </span>
+              </div>
+
+              <div className="col-span-2 sm:col-span-1 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 backdrop-blur-md">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Confirmation
+                </p>
+                <p className="mt-1 text-2xl font-extrabold text-fuchsia-300">
+                  Instant
+                </p>
+                <span className="mt-1 inline-block text-[11px] font-semibold text-slate-400">
+                  Zero overselling
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => handleCategoryChip('')}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                  filters.category === ''
+                    ? 'bg-white text-slate-950 shadow-sm'
+                    : 'border border-white/15 bg-white/[0.06] text-slate-200 hover:bg-white/15'
+                }`}
+              >
+                All
+              </button>
+              {CATEGORIES.map((category) => (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => handleCategoryChip(category)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                    filters.category === category
+                      ? 'bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white shadow-md shadow-violet-600/30'
+                      : 'border border-white/15 bg-white/[0.06] text-slate-200 hover:bg-white/15'
+                  }`}
+                >
+                  {category}
+                </button>
+              ))}
             </div>
           </div>
         </div>
 
-        <div className="relative z-10 mt-6 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => handleCategoryChip('')}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-              filters.category === ''
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'border border-white/20 bg-white/10 text-white hover:bg-white/20'
-            }`}
-          >
-            All Events
-          </button>
-          {CATEGORIES.map((category) => (
-            <button
-              key={category}
-              type="button"
-              onClick={() => handleCategoryChip(category)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                filters.category === category
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'border border-white/20 bg-white/10 text-white hover:bg-white/20'
-              }`}
-            >
-              {category}
-            </button>
-          ))}
+        <div className="flex items-center justify-center lg:col-span-4">
+          <Tilt3D intensity={14} className="w-full">
+            <div className="animate-float-3d relative overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-br from-violet-600/35 via-fuchsia-600/20 to-slate-900/90 p-6 shadow-2xl shadow-violet-900/40 backdrop-blur-2xl">
+              <div className="flex items-center justify-between">
+                <span className="rounded-full bg-emerald-400/20 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                  • Spotlight Pass
+                </span>
+                <Ticket className="h-5 w-5 text-violet-200" />
+              </div>
+
+              <div className="mt-6 space-y-2 translate-z-6">
+                <p className="font-mono text-xs uppercase tracking-widest text-violet-200/80">
+                  {spotlightEvent ? `#${spotlightEvent.eventCode}` : '#VIP-PASS'}
+                </p>
+                <h2 className="text-xl font-extrabold text-white line-clamp-2">
+                  {spotlightEvent
+                    ? spotlightEvent.name
+                    : 'EventSphere Priority Access'}
+                </h2>
+                <p className="text-xs text-slate-300">
+                  {spotlightEvent
+                    ? spotlightEvent.venue
+                    : 'Concerts · Tech Conferences · Sports'}
+                </p>
+              </div>
+
+              <div className="mt-6 flex items-center justify-between border-t border-dashed border-white/20 pt-4">
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider text-slate-300">
+                    Starting From
+                  </p>
+                  <p className="text-xl font-extrabold text-white">
+                    {spotlightEvent
+                      ? formatCurrency(spotlightEvent.ticketPrice)
+                      : '₹499'}
+                  </p>
+                </div>
+                <div className="flex h-10 items-center gap-0.5 rounded-xl bg-white/90 px-3">
+                  {[3, 1, 2, 1, 3, 2, 1, 2, 3, 1].map((w, idx) => (
+                    <span
+                      key={idx}
+                      className="h-6 bg-slate-900"
+                      style={{ width: `${w * 2}px` }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          </Tilt3D>
         </div>
       </section>
 
       <form
         onSubmit={handleSearch}
-        className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm space-y-4"
+        className="rounded-3xl border border-white/10 bg-[#14121F]/80 p-5 shadow-lg backdrop-blur-xl space-y-4"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               name="name"
               type="text"
@@ -179,12 +264,12 @@ export default function Events() {
               onChange={handleFilterChange}
               placeholder="Search by event name"
               aria-label="Search by event name"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-9 pr-3.5 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-200"
+              className="w-full rounded-xl border border-white/10 bg-white/[0.05] pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition focus:border-violet-500 focus:bg-white/[0.08]"
             />
           </div>
 
           <div className="relative">
-            <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               name="venue"
               type="text"
@@ -192,18 +277,18 @@ export default function Events() {
               onChange={handleFilterChange}
               placeholder="Filter by venue"
               aria-label="Filter by venue"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-9 pr-3.5 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-200"
+              className="w-full rounded-xl border border-white/10 bg-white/[0.05] pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition focus:border-violet-500 focus:bg-white/[0.08]"
             />
           </div>
 
           <div className="relative">
-            <Tag className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Tag className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <select
               name="category"
               value={filters.category}
               onChange={handleFilterChange}
               aria-label="Filter by category"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-9 pr-3.5 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-200"
+              className="w-full rounded-xl border border-white/10 bg-[#1A1728] pl-10 pr-3.5 py-2.5 text-sm text-white outline-none transition focus:border-violet-500"
             >
               <option value="">All Categories</option>
               {CATEGORIES.map((category) => (
@@ -225,7 +310,7 @@ export default function Events() {
                 onChange={handleFilterChange}
                 placeholder="Min ₹"
                 aria-label="Minimum price"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-7 pr-2.5 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-200"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.05] pl-7 pr-2.5 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition focus:border-violet-500"
               />
             </div>
             <div className="relative w-1/2">
@@ -238,33 +323,33 @@ export default function Events() {
                 onChange={handleFilterChange}
                 placeholder="Max ₹"
                 aria-label="Maximum price"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-7 pr-2.5 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-200"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.05] pl-7 pr-2.5 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition focus:border-violet-500"
               />
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 border-t border-white/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-              <CalendarDays className="h-4 w-4 text-slate-400" />
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+              <CalendarDays className="h-4 w-4 text-violet-400" />
               <span>From</span>
               <input
                 name="startDate"
                 type="date"
                 value={filters.startDate}
                 onChange={handleFilterChange}
-                className="rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-sm outline-none focus:border-indigo-500 focus:bg-white"
+                className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1.5 text-sm text-white outline-none focus:border-violet-500"
               />
             </label>
-            <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-300">
               <span>To</span>
               <input
                 name="endDate"
                 type="date"
                 value={filters.endDate}
                 onChange={handleFilterChange}
-                className="rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-sm outline-none focus:border-indigo-500 focus:bg-white"
+                className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1.5 text-sm text-white outline-none focus:border-violet-500"
               />
             </label>
           </div>
@@ -273,14 +358,14 @@ export default function Events() {
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white"
             >
               <RotateCcw className="h-4 w-4" />
               Reset
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-indigo-500/25 transition hover:from-indigo-700 hover:to-violet-700"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2 text-sm font-bold text-white shadow-md shadow-violet-600/25 transition hover:from-violet-500 hover:to-fuchsia-500"
             >
               <Search className="h-4 w-4" />
               Search
@@ -296,24 +381,23 @@ export default function Events() {
           {[1, 2, 3].map((item) => (
             <div
               key={item}
-              className="h-80 animate-pulse rounded-2xl border border-slate-200 bg-white p-6"
+              className="h-80 animate-pulse rounded-3xl border border-white/10 bg-white/[0.04] p-4"
             >
-              <div className="h-24 rounded-xl bg-slate-200" />
-              <div className="mt-4 h-5 w-3/4 rounded bg-slate-200" />
-              <div className="mt-3 h-4 w-1/2 rounded bg-slate-100" />
-              <div className="mt-6 h-10 rounded-xl bg-slate-100" />
+              <div className="h-40 rounded-2xl bg-white/10" />
+              <div className="mt-4 h-5 w-3/4 rounded bg-white/10" />
+              <div className="mt-3 h-4 w-1/2 rounded bg-white/5" />
             </div>
           ))}
         </div>
       ) : events.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-14 text-center space-y-3">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+        <div className="rounded-3xl border border-dashed border-white/15 bg-white/[0.03] p-14 text-center space-y-3">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-500/20 text-violet-300">
             <Ticket className="h-6 w-6" />
           </div>
-          <p className="text-base font-bold text-slate-900">
+          <p className="text-base font-bold text-white">
             No upcoming events found
           </p>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-400">
             Try clearing your filters or adjusting your date and price range.
           </p>
         </div>

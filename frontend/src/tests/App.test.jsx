@@ -13,8 +13,8 @@ describe('App smoke test', () => {
   it('renders the EventSphere brand in navigation', async () => {
     render(<App />);
     expect(
-      screen.getByRole('link', { name: /eventsphere/i })
-    ).toBeInTheDocument();
+      screen.getAllByRole('link', { name: /eventsphere/i }).length
+    ).toBeGreaterThan(0);
     expect(
       await screen.findByRole('heading', { name: /upcoming events/i })
     ).toBeInTheDocument();

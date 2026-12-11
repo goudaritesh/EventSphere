@@ -6,5 +6,46 @@
   body {
     font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system,
       BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #09080f;
+    color: #f8fafc;
   }
+}
+
+@keyframes float3d {
+  0%,
+  100% {
+    transform: perspective(1100px) rotateX(6deg) rotateY(-10deg) translateY(0px);
+  }
+  50% {
+    transform: perspective(1100px) rotateX(-4deg) rotateY(10deg) translateY(-10px);
+  }
+}
+
+@keyframes pulseGlow {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1.06);
+  }
+}
+
+.animate-float-3d {
+  animation: float3d 7s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 6s ease-in-out infinite;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.translate-z-6 {
+  transform: translateZ(24px);
 }
