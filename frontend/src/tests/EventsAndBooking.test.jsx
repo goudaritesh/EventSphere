@@ -119,6 +119,11 @@ describe('Events, EventDetails, and MyBookings', () => {
       await screen.findByText(/tickets booked successfully/i)
     ).toBeInTheDocument();
 
+    await user.clear(screen.getByLabelText(/number of tickets/i));
+    await user.type(screen.getByLabelText(/number of tickets/i), '99');
+    await user.click(screen.getByRole('button', { name: /book tickets/i }));
+    expect(api.post).toHaveBeenCalledTimes(1);
+
     api.get.mockResolvedValueOnce({
       data: { event: { ...sampleEvent, availableSeats: 0 } },
     });

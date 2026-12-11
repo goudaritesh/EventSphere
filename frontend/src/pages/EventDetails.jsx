@@ -121,8 +121,18 @@ export default function EventDetails() {
       }));
       setTickets(1);
       setSuccessMessage(
-        response.data.message || 'Tickets booked successfully!'
+        response.data.message || 'Booking confirmed! Tickets booked successfully.'
       );
+
+      // Best-effort refresh so a GET failure never masks a confirmed booking.
+      try {
+        const refreshed = await api.get(`/events/${event._id}`);
+        if (refreshed.data?.event) {
+          setEvent(refreshed.data.event);
+        }
+      } catch {
+        // Optimistic seat decrement above already reflects the confirmed booking.
+      }
     } catch (err) {
       setError(extractApiError(err, 'Unable to complete booking.'));
     } finally {
@@ -224,10 +234,27 @@ export default function EventDetails() {
         </div>
 
         <Tilt3D intensity={7} className="h-fit lg:sticky lg:top-8">
-          <form
-            onSubmit={handleBook}
-            className="rounded-3xl border border-white/15 bg-[#14121F]/95 p-6 shadow-2xl backdrop-blur-xl space-y-5"
-          >
+          {user?.role === 'admin' ? (
+            <div className="rounded-3xl border border-white/15 bg-[#14121F]/95 p-6 shadow-2xl backdrop-blur-xl space-y-4">
+              <h2 className="text-xl font-extrabold text-white">
+                Admin Preview Mode
+              </h2>
+              <p className="text-sm text-slate-300">
+                Administrators manage events and seat inventory from the Admin
+                Dashboard.
+              </p>
+              <Link
+                to="/admin"
+                className="inline-flex w-full items-center justify-center rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-violet-600/25 hover:from-violet-500 hover:to-fuchsia-500"
+              >
+                Open Admin Dashboard
+              </Link>
+            </div>
+          ) : (
+            <form
+              onSubmit={handleBook}
+              className="rounded-3xl border border-white/15 bg-[#14121F]/95 p-6 shadow-2xl backdrop-blur-xl space-y-5"
+            >
             <div className="space-y-1">
               <h2 className="text-xl font-extrabold text-white">
                 Reserve Tickets
@@ -342,7 +369,8 @@ export default function EventDetails() {
                   : 'Atomic seat lock guarantees zero overselling'}
               </span>
             </div>
-          </form>
+            </form>
+          )}
         </Tilt3D>
       </div>
     </div>
