@@ -11,4 +11,11 @@ app.use(
 );
 app.use(express.json());
 
+app.get('/api/health', (_req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    service: 'EventSphere API',
+  });
+});
+
 module.exports = app;
