@@ -28,6 +28,7 @@ export default function EventDetails() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [confirmedBooking, setConfirmedBooking] = useState(null);
 
   useEffect(() => {
     const fetchEvent = async () => {
@@ -117,6 +118,7 @@ export default function EventDetails() {
         ...prev,
         availableSeats: prev.availableSeats - parsedTickets,
       }));
+      setConfirmedBooking(response.data.booking || null);
       setTickets(1);
       setSuccessMessage(
         response.data.message ||
@@ -263,11 +265,35 @@ export default function EventDetails() {
               </div>
 
               {successMessage && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800 space-y-1.5">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800 space-y-2">
                   <div className="flex items-center gap-1.5 font-bold">
                     <CheckCircle2 className="h-4 w-4 shrink-0" />
                     <span>{successMessage}</span>
                   </div>
+                  {confirmedBooking?.qrCodeDataUrl && (
+                    <div className="flex flex-col items-center rounded-lg border border-emerald-200 bg-white p-3">
+                      <img
+                        src={confirmedBooking.qrCodeDataUrl}
+                        alt="Ticket QR Code"
+                        className="h-32 w-32"
+                      />
+                      <span className="mt-1 font-mono text-[10px] text-slate-500">
+                        ID: {confirmedBooking._id}
+                      </span>
+                    </div>
+                  )}
+                  {confirmedBooking?.notifications && (
+                    <p className="text-[11px] text-emerald-700">
+                      Email:{' '}
+                      {confirmedBooking.notifications.email?.sent
+                        ? 'Sent'
+                        : 'Pending'}{' '}
+                      · WhatsApp:{' '}
+                      {confirmedBooking.notifications.whatsapp?.sent
+                        ? 'Sent'
+                        : 'Not configured / No number'}
+                    </p>
+                  )}
                   <Link
                     to="/my-bookings"
                     className="inline-block text-xs font-bold text-emerald-700 underline"

@@ -47,7 +47,7 @@ Event ticketing platforms must maintain strict inventory consistency when multip
 - Browse all upcoming events sorted chronologically.
 - Search and filter events by `name`, `venue`, `category`, `startDate`/`endDate`, and `minPrice`/`maxPrice` (with server-side invalid-range rejection).
 - View event details, live seat availability, and total price calculation.
-- Book whole-number ticket quantities (`>= 1` and `<= availableSeats`) with immediate `confirmed` status.
+- Book whole-number ticket quantities (`>= 1` and `<= availableSeats`) with immediate `confirmed` status, automatic QR code generation, and ticket delivery to registered Email and WhatsApp number.
 - View personal booking history (`My Bookings`) with preserved booking-time price snapshots.
 - Cancel confirmed bookings before the event starts, restoring seats exactly once.
 
@@ -73,7 +73,7 @@ Event ticketing platforms must maintain strict inventory consistency when multip
 | Frontend | React 18, JavaScript (ES6+), Vite 6, Tailwind CSS 3, React Router 7, Axios, Lucide Icons |
 | Backend | Node.js, Express.js, JavaScript (ES6+) |
 | Database | MongoDB, Mongoose 8 |
-| Auth & Security | JSON Web Tokens (`jsonwebtoken`), `bcrypt`, `nodemailer`, `helmet`, `cors`, `zod` |
+| Auth & Security | JSON Web Tokens (`jsonwebtoken`), `bcrypt`, `nodemailer`, `qrcode`, `helmet`, `cors`, `zod` |
 | Backend Testing | Jest, Supertest |
 | Frontend Testing | Vitest, React Testing Library, `jsdom` |
 | Code Quality | ESLint, Prettier |
@@ -135,12 +135,14 @@ EventSphere/
 │   │   │   ├── authService.js
 │   │   │   ├── bookingService.js
 │   │   │   ├── emailService.js
-│   │   │   └── eventService.js
+│   │   │   ├── eventService.js
+│   │   │   └── whatsappService.js
 │   │   ├── utils/
 │   │   │   ├── AppError.js
 │   │   │   ├── generateToken.js
 │   │   │   ├── seedAdmin.js
 │   │   │   ├── seedEvents.js
+│   │   │   ├── ticketQr.js
 │   │   │   ├── transactionHelper.js
 │   │   │   └── validateObjectId.js
 │   │   ├── validators/
@@ -223,6 +225,7 @@ EventSphere/
 | `password` | String | Required, min 8 chars, `select: false`, bcrypt-hashed |
 | `role` | String | Enum `['customer', 'admin']`, default `'customer'` |
 | `isEmailVerified` | Boolean | `false` on public registration until OTP verified |
+| `whatsappNumber` | String | Optional E.164 WhatsApp number (e.g. `+919876543210`) |
 | `createdAt` / `updatedAt` | Date | Mongoose timestamps |
 
 ### `OtpVerification`
@@ -257,6 +260,7 @@ EventSphere/
 | `totalPrice` | Number | Required, `min: 0` |
 | `bookedAt` | Date | Default `Date.now` |
 | `status` | String | Enum `['confirmed', 'cancelled']`, default `'confirmed'` |
+| `qrCodeDataUrl` | String | PNG data URL of generated booking QR ticket |
 
 ---
 
@@ -342,6 +346,10 @@ Copy `frontend/.env.example` to `frontend/.env` (`VITE_API_URL=http://localhost:
 | `SMTP_USER` | SMTP username | `your_smtp_email@gmail.com` |
 | `SMTP_PASS` | SMTP password / app password | *(app password)* |
 | `SMTP_FROM` | Email `From` header | `EventSphere <no-reply@eventsphere.local>` |
+| `WHATSAPP_PROVIDER` | Optional WhatsApp API provider (`meta`, `twilio`, or blank to skip) | `meta` |
+| `WHATSAPP_PHONE_NUMBER_ID` | Meta WhatsApp Cloud API phone number ID | — |
+| `WHATSAPP_ACCESS_TOKEN` | Meta WhatsApp Cloud API bearer token | — |
+| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_WHATSAPP_FROM` | Twilio WhatsApp REST API credentials | — |
 
 ### Frontend (`frontend/.env`)
 | Variable | Description | Example |
@@ -400,7 +408,7 @@ npm run build
 ## Test Report
 
 All automated test suites, coverage metrics, live HTTP end-to-end checks, and bug fixes are documented in [docs/TEST_REPORT.md](docs/TEST_REPORT.md):
-- **Backend (`jest --coverage --runInBand`):** 6 suites, **54/54 tests passed**, 0 ESLint errors.
+- **Backend (`jest --coverage --runInBand`):** 7 suites, **60/60 tests passed**, 0 ESLint errors.
 - **Frontend (`vitest run`):** 8 test files, **22/22 tests passed**, 0 ESLint errors, `vite build` succeeded.
 - **Live HTTP + MongoDB E2E Check:** Verified full registration, login, RBAC, event creation, seat addition, search, booking, history, deletion guard (`409`), and cancellation/seat restoration (`200`).
 

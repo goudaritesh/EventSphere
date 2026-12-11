@@ -16,7 +16,7 @@
 
 | Suite | Command | Files / Suites | Total Tests | Passed | Failed |
 | --- | --- | --- | --- | --- | --- |
-| Backend Jest + Supertest | `npm test` / `npm run test:coverage` | 6 suites | 54 | 54 | 0 |
+| Backend Jest + Supertest | `npm test` / `npm run test:coverage` | 7 suites | 60 | 60 | 0 |
 | Frontend Vitest + RTL | `npm run test:run` | 8 files | 22 | 22 | 0 |
 | Backend ESLint | `npm run lint` | `src` + `tests` | — | 0 errors | 0 |
 | Frontend ESLint | `npm run lint` | `src` | — | 0 errors | 0 |
@@ -48,7 +48,7 @@
 | Event update (`PUT /api/events/:id`) | Supertest + RTL | Admin updates fields (`200`), duplicate `eventCode` rejected (`409`), frontend omits `availableSeats` on edit | Pass |
 | Event deletion (`DELETE /api/events/:id`) | Supertest + Live HTTP + RTL | Admin deletes event without bookings (`200`); `409` returned if booking history exists | Pass |
 | Add seats (`POST /api/events/:id/add-seats`) | Supertest + Live HTTP + RTL | Atomic `$inc` increases seats (`200`), rejects `<= 0` seats (`400`) | Pass |
-| Ticket booking (`POST /api/events/:id/book`) | Supertest + Live HTTP + RTL | Atomic seat decrement, `ticketPriceAtBooking` & `totalPrice` snapshot preserved after price changes, rejects `0`/negative/decimal/excess/past events | Pass |
+| Ticket booking (`POST /api/events/:id/book`) | Supertest + Unit + RTL | Atomic seat decrement, `ticketPriceAtBooking` & `totalPrice` snapshot preserved, PNG QR generated (`qrCodeDataUrl`), Email + WhatsApp notifications dispatched non-blockingly, rejects `0`/negative/decimal/excess/past events | Pass |
 | Concurrent bookings | Supertest (`Promise.all`) | Two concurrent 4-ticket requests on 5 remaining seats result in 1 confirmed booking (`201`), 1 rejection (`400`), and `1` seat left | Pass |
 | My Bookings (`GET /api/bookings/me`) | Supertest + Live HTTP + RTL | Returns only authenticated user's bookings with populated event info | Pass |
 | Booking cancellation (`POST /api/bookings/:id/cancel`) | Supertest + Live HTTP + RTL | Owner cancels before start (`200`), record retained as `cancelled`, seats restored once, non-owner rejected (`403`), double & concurrent cancel rejected (`400`), post-start rejected (`400`) | Pass |
@@ -104,6 +104,6 @@ Executed directly against the Express app listening on local HTTP (`127.0.0.1:50
 
 ## 8. Final Outcome
 
-- **Backend:** 6/6 suites passed (54/54 tests), 0 ESLint errors.
+- **Backend:** 7/7 suites passed (60/60 tests), 0 ESLint errors.
 - **Frontend:** 8/8 test files passed (22/22 tests), 0 ESLint errors, Vite production build succeeded.
 - **Live E2E HTTP + MongoDB check:** All 12 workflow steps passed.

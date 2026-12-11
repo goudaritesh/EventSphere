@@ -191,18 +191,26 @@ export default function MyBookings() {
                       </p>
                     </div>
 
-                    <div className="hidden sm:flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-800">
-                      <QrCode className="h-4 w-4 text-indigo-600" />
-                      <div className="flex h-4 items-center gap-0.5">
-                        {[2, 1, 2, 1, 3, 1, 2].map((w, idx) => (
-                          <span
-                            key={idx}
-                            className="h-full bg-slate-800"
-                            style={{ width: `${w * 1.5}px` }}
-                          />
-                        ))}
+                    {booking.qrCodeDataUrl ? (
+                      <img
+                        src={booking.qrCodeDataUrl}
+                        alt="Ticket QR Code"
+                        className="hidden sm:block h-20 w-20 rounded-lg border border-slate-200 bg-white p-1"
+                      />
+                    ) : (
+                      <div className="hidden sm:flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-800">
+                        <QrCode className="h-4 w-4 text-indigo-600" />
+                        <div className="flex h-4 items-center gap-0.5">
+                          {[2, 1, 2, 1, 3, 1, 2].map((w, idx) => (
+                            <span
+                              key={idx}
+                              className="h-full bg-slate-800"
+                              style={{ width: `${w * 1.5}px` }}
+                            />
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
 
                   {canCancel ? (

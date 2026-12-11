@@ -91,7 +91,14 @@ describe('Events, EventDetails, and MyBookings', () => {
       data: {
         success: true,
         message: 'Tickets booked successfully',
-        booking: { _id: 'b1', tickets: 2, totalPrice: 1000, status: 'confirmed' },
+        booking: {
+          _id: 'b1',
+          tickets: 2,
+          totalPrice: 1000,
+          status: 'confirmed',
+          qrCodeDataUrl: 'data:image/png;base64,ZmFrZQ==',
+          notifications: { email: { sent: true }, whatsapp: { sent: true } },
+        },
       },
     });
 
@@ -118,6 +125,7 @@ describe('Events, EventDetails, and MyBookings', () => {
     expect(
       await screen.findByText(/tickets booked successfully/i)
     ).toBeInTheDocument();
+    expect(screen.getByAltText(/ticket qr code/i)).toBeInTheDocument();
 
     await user.clear(screen.getByLabelText(/number of tickets/i));
     await user.type(screen.getByLabelText(/number of tickets/i), '99');

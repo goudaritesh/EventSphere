@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ShieldCheck,
   RefreshCw,
+  Phone,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import AlertBanner from '../components/AlertBanner';
@@ -24,6 +25,7 @@ export default function Register() {
     name: '',
     email: initialPendingEmail,
     password: '',
+    whatsappNumber: '',
   });
   const [step, setStep] = useState(initialPendingEmail ? 'otp' : 'register');
   const [pendingEmail, setPendingEmail] = useState(initialPendingEmail);
@@ -229,6 +231,31 @@ export default function Register() {
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
                 />
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="whatsappNumber"
+                className="block text-sm font-semibold text-slate-700"
+              >
+                WhatsApp Number{' '}
+                <span className="font-normal text-slate-400">(Optional)</span>
+              </label>
+              <div className="relative">
+                <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  id="whatsappNumber"
+                  name="whatsappNumber"
+                  type="tel"
+                  value={form.whatsappNumber}
+                  onChange={handleChange}
+                  placeholder="+919876543210"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+                />
+              </div>
+              <p className="text-[11px] text-slate-400">
+                Include country code to receive booked QR tickets on WhatsApp.
+              </p>
             </div>
 
             <button
