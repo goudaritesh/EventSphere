@@ -206,6 +206,9 @@ describe('Events, EventDetails, and MyBookings', () => {
       expect(api.post).toHaveBeenCalledWith('/bookings/b-1/cancel');
     });
 
-    expect(await screen.findByText(/cancelled/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/booking cancelled successfully/i)
+    ).toBeInTheDocument();
+    expect(screen.getByText('cancelled')).toBeInTheDocument();
   });
 });

@@ -94,7 +94,7 @@ describe('AdminDashboard', () => {
     expect(await screen.findByText('Music Gala')).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/seats to add for evt001/i), '50');
-    await user.click(screen.getByRole('button', { name: /add seats/i }));
+    await user.click(screen.getAllByRole('button', { name: /add seats/i })[0]);
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/events/evt-1/add-seats', {
