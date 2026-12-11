@@ -173,7 +173,10 @@ export default function MyBookings() {
                     </div>
 
                     <p className="text-xs text-slate-500">
-                      Booked on {formatDateTime(booking.bookedAt)}
+                      Booked on {formatDateTime(booking.bookedAt)} · ID:{' '}
+                      <span className="font-mono text-slate-400">
+                        {booking._id}
+                      </span>
                     </p>
                   </div>
 
@@ -202,7 +205,7 @@ export default function MyBookings() {
                       </div>
                     </div>
 
-                    {canCancel && (
+                    {canCancel ? (
                       <button
                         type="button"
                         disabled={cancellingId === booking._id}
@@ -213,6 +216,12 @@ export default function MyBookings() {
                           ? 'Cancelling...'
                           : 'Cancel Booking'}
                       </button>
+                    ) : (
+                      <p className="text-[11px] font-medium text-slate-400 sm:text-right">
+                        {booking.status === 'cancelled'
+                          ? 'This booking has been cancelled.'
+                          : 'Event has started; cancellation unavailable.'}
+                      </p>
                     )}
                   </div>
                 </div>

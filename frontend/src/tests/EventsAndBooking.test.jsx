@@ -218,5 +218,31 @@ describe('Events, EventDetails, and MyBookings', () => {
       await screen.findByText(/booking cancelled successfully/i)
     ).toBeInTheDocument();
     expect(screen.getByText('cancelled')).toBeInTheDocument();
+    expect(
+      screen.getByText(/this booking has been cancelled/i)
+    ).toBeInTheDocument();
+  });
+
+  it('displays empty state when user has no bookings', async () => {
+    localStorage.setItem('token', 'customer-jwt');
+    localStorage.setItem(
+      'user',
+      JSON.stringify({ id: 'u1', name: 'Ritesh', role: 'customer' })
+    );
+    api.get.mockResolvedValueOnce({ data: { bookings: [] } });
+
+    render(
+      <MemoryRouter initialEntries={['/my-bookings']}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/my-bookings" element={<MyBookings />} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    expect(
+      await screen.findByText(/no ticket bookings yet/i)
+    ).toBeInTheDocument();
   });
 });
