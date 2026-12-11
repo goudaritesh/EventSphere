@@ -138,6 +138,7 @@ EventSphere/
 │   │   │   ├── AppError.js
 │   │   │   ├── generateToken.js
 │   │   │   ├── seedAdmin.js
+│   │   │   ├── seedEvents.js
 │   │   │   ├── transactionHelper.js
 │   │   │   └── validateObjectId.js
 │   │   ├── validators/
@@ -289,10 +290,13 @@ npm install
 ```
 Copy `backend/.env.example` to `backend/.env` and set your local values (`MONGODB_URI`, `JWT_SECRET`, etc.).
 
-Provision an admin account (optional for admin UI testing):
+Provision an admin account (optional for admin UI testing) and seed 120 sample upcoming events:
 ```bash
 # Ensure ADMIN_EMAIL and ADMIN_PASSWORD are set in backend/.env
 npm run seed:admin
+
+# Seed 120 upcoming events across categories and venues
+npm run seed:events
 ```
 
 ### 3. Frontend Setup
@@ -377,7 +381,7 @@ npm run build
 ## Test Report
 
 All automated test suites, coverage metrics, live HTTP end-to-end checks, and bug fixes are documented in [docs/TEST_REPORT.md](docs/TEST_REPORT.md):
-- **Backend (`jest --coverage --runInBand`):** 5 suites, **48/48 tests passed** (`91.21%` statements, `78.67%` branches, `96.07%` functions, `91.17%` lines), 0 ESLint errors.
+- **Backend (`jest --coverage --runInBand`):** 6 suites, **49/49 tests passed**, 0 ESLint errors.
 - **Frontend (`vitest run`):** 8 test files, **21/21 tests passed**, 0 ESLint errors, `vite build` succeeded.
 - **Live HTTP + MongoDB E2E Check:** Verified full registration, login, RBAC, event creation, seat addition, search, booking, history, deletion guard (`409`), and cancellation/seat restoration (`200`).
 
