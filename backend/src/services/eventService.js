@@ -2,6 +2,7 @@ const Event = require('../models/Event');
 const Booking = require('../models/Booking');
 const AppError = require('../utils/AppError');
 const assertValidObjectId = require('../utils/validateObjectId');
+const { resolveEventImageUrl } = require('../utils/eventImages');
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -103,6 +104,7 @@ const createEvent = async (data) => {
     return await Event.create({
       ...data,
       eventCode: data.eventCode.toUpperCase().trim(),
+      imageUrl: resolveEventImageUrl(data),
     });
   } catch (error) {
     if (error.code === 11000) {
@@ -138,6 +140,15 @@ const updateEvent = async (eventId, data) => {
     const updateData = { ...data };
     if (updateData.eventCode) {
       updateData.eventCode = updateData.eventCode.toUpperCase().trim();
+    }
+    if (updateData.imageUrl === '') {
+      const existing = await Event.findById(eventId).select('name category');
+      if (existing) {
+        updateData.imageUrl = resolveEventImageUrl({
+          name: updateData.name || existing.name,
+          category: updateData.category || existing.category,
+        });
+      }
     }
 
     const event = await Event.findByIdAndUpdate(eventId, updateData, {

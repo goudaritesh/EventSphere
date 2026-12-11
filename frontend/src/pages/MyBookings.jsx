@@ -12,6 +12,7 @@ import {
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import AlertBanner from '../components/AlertBanner';
+import EventImage from '../components/EventImage';
 import { getApiErrorMessage } from '../utils/apiError';
 import { formatCurrency, formatDateTime } from '../utils/formatters';
 import { buildWhatsAppShareUrl } from '../utils/whatsapp';
@@ -134,7 +135,15 @@ export default function MyBookings() {
                 key={booking._id}
                 className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md sm:flex-row"
               >
-                <div className="flex-1 space-y-3 p-6">
+                <div className="flex-1 p-6 flex flex-col sm:flex-row gap-4">
+                  <div className="h-32 w-full sm:h-28 sm:w-36 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                    <EventImage
+                      event={eventInfo}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+
+                  <div className="flex-1 space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-xs font-bold uppercase tracking-wide ${
@@ -189,6 +198,7 @@ export default function MyBookings() {
                       {booking._id}
                     </span>
                   </p>
+                  </div>
                 </div>
 
                 <div className="relative flex items-center justify-between gap-4 border-t border-dashed border-slate-200 bg-slate-50/70 p-6 sm:w-64 sm:flex-col sm:items-end sm:justify-between sm:border-l sm:border-t-0">

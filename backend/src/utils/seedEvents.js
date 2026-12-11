@@ -1,6 +1,7 @@
 require('dotenv').config();
 const { connectDatabase, disconnectDatabase } = require('../config/database');
 const Event = require('../models/Event');
+const { resolveEventImageUrl } = require('./eventImages');
 
 const CATEGORIES = [
   'Concert',
@@ -59,6 +60,10 @@ const buildSeedEvents = (count = 120, nowMs = Date.now()) => {
       dateTime,
       ticketPrice: PRICES[i % PRICES.length],
       availableSeats: SEAT_COUNTS[i % SEAT_COUNTS.length],
+      imageUrl: resolveEventImageUrl({
+        name: `${titleBase} ${edition > 1 ? `Vol. ${edition}` : '2027'}`,
+        category,
+      }),
     });
   }
 
@@ -74,7 +79,18 @@ const seedEvents = async (count = 120) => {
   const ops = events.map((event) => ({
     updateOne: {
       filter: { eventCode: event.eventCode },
-      update: { $setOnInsert: event },
+      update: {
+        $setOnInsert: {
+          eventCode: event.eventCode,
+          name: event.name,
+          venue: event.venue,
+          category: event.category,
+          dateTime: event.dateTime,
+          ticketPrice: event.ticketPrice,
+          availableSeats: event.availableSeats,
+        },
+        $set: { imageUrl: event.imageUrl },
+      },
       upsert: true,
     },
   }));

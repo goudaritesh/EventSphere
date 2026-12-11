@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Calendar, MapPin, Users, ArrowUpRight } from 'lucide-react';
 import { formatCurrency, formatDateTime } from '../utils/formatters';
+import EventImage from './EventImage';
 
 const CATEGORY_STYLES = {
   Concert: {
@@ -48,23 +49,27 @@ export default function EventCard({ event }) {
   return (
     <article className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg hover:shadow-slate-900/5">
       <div>
-        <div className={`h-1.5 w-full ${style.bar}`} />
+        <div className="relative h-44 w-full overflow-hidden bg-slate-900">
+          <EventImage
+            event={event}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent" />
 
-        <div className="p-5 space-y-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="absolute inset-x-3.5 top-3.5 flex items-start justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span
-                className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${style.pill}`}
+                className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold shadow-sm ring-1 ring-inset ${style.pill}`}
               >
                 {event.category}
               </span>
-              <span className="font-mono text-[11px] font-semibold text-slate-400">
+              <span className="rounded-md bg-slate-950/75 px-2 py-1 font-mono text-[11px] font-semibold text-slate-100 backdrop-blur-sm">
                 #{event.eventCode}
               </span>
             </div>
 
             {eventDate && (
-              <div className="flex shrink-0 flex-col items-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-center">
+              <div className="flex shrink-0 flex-col items-center rounded-xl border border-white/25 bg-white/95 px-2.5 py-1 text-center shadow-sm backdrop-blur-sm">
                 <span className="text-[10px] font-bold tracking-wider text-indigo-600">
                   {monthLabel}
                 </span>
@@ -74,7 +79,11 @@ export default function EventCard({ event }) {
               </div>
             )}
           </div>
+        </div>
 
+        <div className={`h-1 w-full ${style.bar}`} />
+
+        <div className="p-5 space-y-4">
           <h2 className="text-lg font-bold leading-snug text-slate-900 line-clamp-2 group-hover:text-indigo-600 transition-colors">
             {event.name}
           </h2>

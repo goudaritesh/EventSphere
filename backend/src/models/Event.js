@@ -42,6 +42,11 @@ const eventSchema = new mongoose.Schema(
         message: 'Available seats must be a whole number',
       },
     },
+    imageUrl: {
+      type: String,
+      trim: true,
+      default: '',
+    },
   },
   {
     timestamps: true,

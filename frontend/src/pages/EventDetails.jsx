@@ -16,6 +16,7 @@ import {
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import AlertBanner from '../components/AlertBanner';
+import EventImage from '../components/EventImage';
 import { getApiErrorMessage } from '../utils/apiError';
 import { formatCurrency, formatDateTime } from '../utils/formatters';
 import { buildWhatsAppShareUrl } from '../utils/whatsapp';
@@ -163,20 +164,27 @@ export default function EventDetails() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="bg-slate-900 bg-craft-grid p-6 sm:p-8 text-white space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-500/20 px-2.5 py-1 text-xs font-semibold text-indigo-200 ring-1 ring-inset ring-indigo-400/30">
-                <Tag className="h-3.5 w-3.5" />
-                {event.category}
-              </span>
-              <span className="rounded-md bg-white/10 px-2.5 py-1 font-mono text-xs font-semibold text-slate-200">
-                #{event.eventCode}
-              </span>
-            </div>
+          <div className="relative h-60 sm:h-72 overflow-hidden bg-slate-900 text-white">
+            <EventImage
+              event={event}
+              className="h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/55 to-slate-950/20" />
+            <div className="absolute inset-0 flex flex-col justify-end p-6 sm:p-8 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-500/85 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+                  <Tag className="h-3.5 w-3.5" />
+                  {event.category}
+                </span>
+                <span className="rounded-md bg-slate-950/75 px-2.5 py-1 font-mono text-xs font-semibold text-slate-100 backdrop-blur-sm">
+                  #{event.eventCode}
+                </span>
+              </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              {event.name}
-            </h1>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight drop-shadow-sm">
+                {event.name}
+              </h1>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2 sm:p-8">

@@ -33,6 +33,7 @@ const INITIAL_FORM = {
   dateTime: '',
   ticketPrice: '',
   availableSeats: '',
+  imageUrl: '',
 };
 
 const ROWS_PER_PAGE = 10;
@@ -98,6 +99,7 @@ export default function AdminDashboard() {
       category: form.category.trim(),
       dateTime: new Date(form.dateTime).toISOString(),
       ticketPrice: Number(form.ticketPrice),
+      ...(form.imageUrl.trim() ? { imageUrl: form.imageUrl.trim() } : {}),
     };
 
     if (!editingId) {
@@ -136,6 +138,7 @@ export default function AdminDashboard() {
       dateTime: toDateTimeLocal(eventItem.dateTime),
       ticketPrice: String(eventItem.ticketPrice),
       availableSeats: String(eventItem.availableSeats),
+      imageUrl: eventItem.imageUrl || '',
     });
     setError('');
     setSuccessMessage('');
@@ -453,6 +456,24 @@ export default function AdminDashboard() {
                 <span className="text-slate-500">Use Add Seats in table</span>
               </div>
             )}
+          </div>
+
+          <div className="sm:col-span-2 lg:col-span-3">
+            <label
+              htmlFor="imageUrl"
+              className="block text-sm font-semibold text-slate-700 mb-1"
+            >
+              Event Image URL (Optional)
+            </label>
+            <input
+              id="imageUrl"
+              name="imageUrl"
+              type="text"
+              value={form.imageUrl}
+              onChange={handleFormChange}
+              placeholder="Leave blank to auto-assign a matching theme photo"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-indigo-500 focus:bg-white"
+            />
           </div>
         </div>
 

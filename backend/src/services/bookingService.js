@@ -158,7 +158,7 @@ const bookTickets = async (userId, eventId, tickets) => {
 
 const getMyBookings = async (userId) => {
   return Booking.find({ user: userId })
-    .populate('event', 'eventCode name venue category dateTime ticketPrice')
+    .populate('event', 'eventCode name venue category dateTime ticketPrice imageUrl')
     .sort({ bookedAt: -1 });
 };
 

@@ -15,6 +15,7 @@ describe('seedEvents generator', () => {
       expect(event.ticketPrice).toBeGreaterThanOrEqual(0);
       expect(Number.isInteger(event.availableSeats)).toBe(true);
       expect(event.availableSeats).toBeGreaterThanOrEqual(0);
+      expect(event.imageUrl).toMatch(/^\/images\/events\/.+\.jpg$/);
     }
   });
 });

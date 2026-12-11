@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const { isSafeImageUrl } = require('../utils/eventImages');
 
 const futureDate = z.coerce
   .date()
@@ -8,6 +9,16 @@ const futureDate = z.coerce
     'Event date must be in the future'
   );
 
+const optionalImageUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (val) => val === '' || isSafeImageUrl(val),
+    'Image URL must start with /images/, http://, or https://'
+  )
+  .optional();
+
 const createEventSchema = z.object({
   eventCode: z.string().trim().min(2).max(30),
   name: z.string().trim().min(2).max(150),
@@ -16,6 +27,7 @@ const createEventSchema = z.object({
   dateTime: futureDate,
   ticketPrice: z.coerce.number().finite().min(0),
   availableSeats: z.coerce.number().int().min(0),
+  imageUrl: optionalImageUrl,
 });
 
 const updateEventSchema = createEventSchema
