@@ -59,10 +59,13 @@ const createTransporter = async () => {
  */
 const sendOtpEmail = async (toEmail, otp, name = 'Customer') => {
   const { transporter, isEthereal } = await createTransporter();
+  const configuredFrom = process.env.SMTP_FROM;
   const from =
-    process.env.SMTP_FROM ||
-    process.env.SMTP_USER ||
-    'no-reply@eventsphere.local';
+    configuredFrom && !configuredFrom.includes('.local')
+      ? configuredFrom
+      : process.env.SMTP_USER
+        ? `EventSphere <${process.env.SMTP_USER}>`
+        : 'no-reply@eventsphere.local';
 
   const info = await transporter.sendMail({
     from,
