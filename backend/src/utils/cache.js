@@ -151,4 +151,5 @@ module.exports = {
   delByPrefix,
   clear,
   getStats,
+  getRedisClient,
 };

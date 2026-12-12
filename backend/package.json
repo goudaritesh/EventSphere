@@ -8,6 +8,7 @@
     "start:cluster": "node src/cluster.js",
     "dev": "nodemon src/server.js",
     "seed:admin": "node src/utils/seedAdmin.js",
+    "seed:demo": "node src/utils/seedDemoUsers.js",
     "seed:events": "node src/utils/seedEvents.js",
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
@@ -30,6 +31,7 @@
     "morgan": "^1.12.1",
     "nodemailer": "^10.6.6",
     "qrcode": "^1.5.4",
+    "rate-limit-redis": "^6.0.2",
     "zod": "^3.24.1"
   },
   "devDependencies": {

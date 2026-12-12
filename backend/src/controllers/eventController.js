@@ -22,14 +22,18 @@ const create = async (req, res, next) => {
   }
 };
 
-const getAll = async (_req, res, next) => {
+const getAll = async (req, res, next) => {
   try {
-    const { data: events, cacheStatus } = await getCachedUpcomingEvents();
+    const { data, cacheStatus } = await getCachedUpcomingEvents(req.query);
     res.setHeader('X-Cache', cacheStatus);
     return res.status(200).json({
       success: true,
-      count: events.length,
-      events,
+      count: data.events.length,
+      total: data.total,
+      page: data.page,
+      limit: data.limit,
+      totalPages: data.totalPages,
+      events: data.events,
     });
   } catch (error) {
     return next(error);
@@ -53,11 +57,15 @@ const getOne = async (req, res, next) => {
 
 const search = async (req, res, next) => {
   try {
-    const events = await searchEvents(req.query);
+    const data = await searchEvents(req.query);
     return res.status(200).json({
       success: true,
-      count: events.length,
-      events,
+      count: data.events.length,
+      total: data.total,
+      page: data.page,
+      limit: data.limit,
+      totalPages: data.totalPages,
+      events: data.events,
     });
   } catch (error) {
     return next(error);

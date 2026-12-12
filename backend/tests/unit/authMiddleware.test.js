@@ -62,6 +62,21 @@ describe('authMiddleware unit tests', () => {
       expect(req.user).toEqual(fakeUser);
       expect(next).toHaveBeenCalledTimes(1);
     });
+
+    it('forwards database errors to next(error) instead of masking them as 401', async () => {
+      const dbError = new Error('MongoDB connection timed out');
+      jest.spyOn(User, 'findById').mockRejectedValue(dbError);
+
+      const token = generateToken('507f1f77bcf86cd799439011', 'customer');
+      const req = { headers: { authorization: `Bearer ${token}` } };
+      const res = createMockRes();
+      const next = jest.fn();
+
+      await protect(req, res, next);
+
+      expect(res.status).not.toHaveBeenCalled();
+      expect(next).toHaveBeenCalledWith(dbError);
+    });
   });
 
   describe('authorizeRoles', () => {

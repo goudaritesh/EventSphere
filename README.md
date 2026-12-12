@@ -3,7 +3,21 @@
 A full-stack MERN (MongoDB, Express.js, React.js, Node.js) Event Ticket Booking System built using **Test-Driven Development (TDD)** for the **Incubyte Software Craftsperson Apprentice** assessment.
 
 - **Live Deployed App (Vercel Services):** https://eventsphere-pearl.vercel.app
+- **Interactive OpenAPI / Swagger Docs:** https://eventsphere-pearl.vercel.app/api/docs
 - **Source Repository:** https://github.com/goudaritesh/EventSphere
+
+### Demo Video Walkthrough
+
+![EventSphere Live Walkthrough Demo](screenshots/eventsphere-demo.gif)
+
+### 30-Second Reviewer Quick Start (Live Demo Accounts)
+
+Verified demo accounts are seeded and available directly on the [Login screen](https://eventsphere-pearl.vercel.app/login) via **Fill Demo Customer** / **Fill Demo Admin** quick-fill buttons (bypassing email OTP wait):
+
+| Role | Email | Password | Capabilities |
+| --- | --- | --- | --- |
+| **Customer** | `customer@eventsphere.demo` | `DemoUser@123` | Browse/search 120 events, book tickets with QR + WhatsApp share, cancel bookings |
+| **Admin** | `admin@eventsphere.demo` | `DemoAdmin@123` | Executive BI Dashboard, create/edit/delete events, replenish seats & view analytics |
 
 ---
 
@@ -87,7 +101,7 @@ Event ticketing platforms must maintain strict inventory consistency when multip
 | Frontend Testing | Vitest, React Testing Library, `jsdom` |
 | Code Quality | ESLint, Prettier |
 
-> **Stack Compatibility Note:** The assessment specification lists `Node.js/TypeScript (with Express/NestJS)` as the Node backend option. This project implements the Node.js + Express backend in plain JavaScript (ES6+) as requested; please confirm acceptance with the assessment reviewer if required.
+> **Stack Compatibility Note:** Built with Node.js + Express.js + JavaScript (ES6+) per confirmed language-independent assessment acceptance.
 
 ---
 
@@ -235,10 +249,13 @@ EventSphere/
 │   │   │   ├── AppError.js
 │   │   │   ├── generateToken.js
 │   │   │   ├── seedAdmin.js
+│   │   │   ├── seedDemoUsers.js
 │   │   │   ├── seedEvents.js
 │   │   │   ├── ticketQr.js
 │   │   │   ├── transactionHelper.js
 │   │   │   └── validateObjectId.js
+│   │   ├── docs/
+│   │   │   └── openapi.js
 │   │   ├── validators/
 │   │   │   ├── authValidator.js
 │   │   │   ├── bookingValidator.js
@@ -249,6 +266,7 @@ EventSphere/
 │   │   ├── integration/
 │   │   │   ├── auth.test.js
 │   │   │   ├── bookings.test.js
+│   │   │   ├── docs.test.js
 │   │   │   ├── events.test.js
 │   │   │   └── health.test.js
 │   │   ├── unit/
@@ -297,10 +315,14 @@ EventSphere/
 │   │   ├── App.jsx
 │   │   ├── index.css
 │   │   └── main.jsx
+│   ├── e2e/
+│   │   │   ├── eventsphere.spec.js
+│   │   │   └── globalSetup.js
 │   ├── .env.example
 │   ├── eslint.config.js
 │   ├── index.html
 │   ├── package.json
+│   ├── playwright.config.js
 │   ├── tailwind.config.js
 │   └── vite.config.js
 ├── .github/workflows/ci.yml
@@ -313,6 +335,8 @@ EventSphere/
 │   │   └── subagents/
 │   └── ChatGPT/
 ├── screenshots/
+│   ├── eventsphere-demo.gif
+│   └── 01-login.png ... 08-api-docs.png
 ├── vercel.json
 ├── .gitignore
 └── README.md
@@ -642,37 +666,47 @@ npm run lint
 npm run build
 ```
 
+### Full-Stack Playwright E2E Suite
+```bash
+cd frontend
+npm run test:e2e
+```
+
 ---
 
 ## Test Report
 
-All automated test suites, coverage metrics, live HTTP end-to-end checks, and bug fixes are documented in [docs/TEST_REPORT.md](docs/TEST_REPORT.md):
-- **Backend (`jest --coverage --runInBand`):** 10 suites, **77/77 tests passed**, 0 ESLint errors.
-- **Frontend (`vitest run`):** 9 test files, **28/28 tests passed**, 0 ESLint errors, `vite build` succeeded.
-- **Live HTTP + MongoDB E2E Check:** Verified full registration, login, RBAC, event creation, seat addition, search, booking, history, deletion guard (`409`), and cancellation/seat restoration (`200`).
+All automated test suites, coverage metrics, Playwright E2E journeys, and bug fixes are documented in [docs/TEST_REPORT.md](docs/TEST_REPORT.md):
+- **Backend (`jest --coverage --runInBand`):** 11 suites, **81/81 tests passed**, 0 ESLint errors, Prettier verified.
+- **Frontend (`vitest run`):** 9 test files, **29/29 tests passed**, 0 ESLint errors, `vite build` succeeded.
+- **Playwright Full-Stack E2E (`npm run test:e2e`):** **3/3 real browser journeys passed** against live Express + MongoDB + React SPA.
 
 ---
 
 ## Screenshots
 
-Place captured UI screenshots in `screenshots/`:
-- `screenshots/01-login.png` — Login screen
-- `screenshots/02-register.png` — Registration screen
-- `screenshots/03-events.png` — Upcoming events, 3D Spotlight Pass, and search/filter bar
-- `screenshots/04-event-details.png` — Event details and ticket booking checkout
-- `screenshots/05-my-bookings.png` — Customer booking ticket stubs and cancellation
-- `screenshots/06-admin-dashboard.png` — Admin KPI cards, event form, and management table
-- `screenshots/07-mobile-view.png` — Responsive mobile view (`375px`)
+| Login & Quick-Fill Demo | Upcoming Events (WebP Catalog) |
+| --- | --- |
+| ![Login Screen](screenshots/01-login.png) | ![Upcoming Events](screenshots/03-events.png) |
 
-*(Capture and add live screenshots after running the app locally before final submission.)*
+| Event Booking & QR Ticket | Customer Ticket Passes |
+| --- | --- |
+| ![Event Details & QR Ticket](screenshots/04-event-details.png) | ![My Bookings Pass](screenshots/05-my-bookings.png) |
+
+| Admin Executive BI Overview | Responsive Mobile (`375px`) |
+| --- | --- |
+| ![Admin Dashboard](screenshots/06-admin-dashboard.png) | ![Mobile Responsive](screenshots/07-mobile-view.png) |
+
+| Registration & OTP Flow | Interactive Swagger / OpenAPI (`/api/docs`) |
+| --- | --- |
+| ![Register Screen](screenshots/02-register.png) | ![Swagger API Docs](screenshots/08-api-docs.png) |
 
 ---
 
 ## Known Limitations
 
-- **JavaScript vs. TypeScript Backend:** Built with Node.js + Express + JavaScript (ES6+) as requested; confirm acceptance with Incubyte since the assessment prompt lists `Node.js/TypeScript`.
-- **Browser Automation Verification:** Automated Chrome DevTools verification could not run locally because `chrome-devtools-mcp@1.16.0` requires Node `^20.19.0` while the local machine runs `v20.17.0`; UI tests were verified using Vitest + React Testing Library (`jsdom`) and `vite build`, alongside live Express + MongoDB HTTP tests.
-- **Standalone MongoDB:** Multi-document Mongoose transactions require a MongoDB replica set; standalone MongoDB falls back to atomic conditional `findOneAndUpdate` + compensating rollback.
+- **Language Choice:** Implemented with Node.js + Express + JavaScript (ES6+) following confirmation that the kata is language-independent.
+- **Browser E2E & Standalone MongoDB:** Full-stack browser flows are verified with Playwright (`npm run test:e2e`). Standalone MongoDB uses atomic conditional `findOneAndUpdate` + compensating rollback instead of multi-document replica-set transactions.
 
 ---
 

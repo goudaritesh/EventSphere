@@ -1,21 +1,39 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
-const protect = async (req, res, next) => {
-  try {
-    const authorization = req.headers.authorization;
+const JWT_ERROR_NAMES = new Set([
+  'JsonWebTokenError',
+  'TokenExpiredError',
+  'NotBeforeError',
+]);
 
-    if (!authorization || !authorization.startsWith('Bearer ')) {
+const protect = async (req, res, next) => {
+  const authorization = req.headers.authorization;
+
+  if (!authorization || !authorization.startsWith('Bearer ')) {
+    return res.status(401).json({
+      success: false,
+      message: 'Authentication required',
+    });
+  }
+
+  const token = authorization.split(' ')[1];
+
+  let decoded;
+  try {
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
+  } catch (error) {
+    if (JWT_ERROR_NAMES.has(error.name)) {
       return res.status(401).json({
         success: false,
-        message: 'Authentication required',
+        message: 'Invalid or expired token',
       });
     }
+    return next(error);
+  }
 
-    const token = authorization.split(' ')[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+  try {
     const user = await User.findById(decoded.userId);
-
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -25,11 +43,8 @@ const protect = async (req, res, next) => {
 
     req.user = user;
     return next();
-  } catch {
-    return res.status(401).json({
-      success: false,
-      message: 'Invalid or expired token',
-    });
+  } catch (error) {
+    return next(error);
   }
 };
 

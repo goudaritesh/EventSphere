@@ -177,6 +177,56 @@ describe('GET /api/events', () => {
     expect(response.body.events[0].eventCode).toBe('FUT01');
     expect(response.body.events[1].eventCode).toBe('FUT02');
   });
+
+  it('supports server-side pagination and sorting via ?page, ?limit, and ?sort', async () => {
+    await Event.create([
+      {
+        ...baseEventData(),
+        eventCode: 'PG01',
+        ticketPrice: 100,
+        dateTime: futureDate(5),
+      },
+      {
+        ...baseEventData(),
+        eventCode: 'PG02',
+        ticketPrice: 500,
+        dateTime: futureDate(6),
+      },
+      {
+        ...baseEventData(),
+        eventCode: 'PG03',
+        ticketPrice: 300,
+        dateTime: futureDate(7),
+      },
+      {
+        ...baseEventData(),
+        eventCode: 'PG04',
+        ticketPrice: 900,
+        dateTime: futureDate(8),
+      },
+      {
+        ...baseEventData(),
+        eventCode: 'PG05',
+        ticketPrice: 200,
+        dateTime: futureDate(9),
+      },
+    ]);
+
+    const response = await request(app)
+      .get('/api/events?page=2&limit=2&sort=price_desc')
+      .set('Authorization', `Bearer ${customerToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.total).toBe(5);
+    expect(response.body.page).toBe(2);
+    expect(response.body.limit).toBe(2);
+    expect(response.body.totalPages).toBe(3);
+    expect(response.body.events).toHaveLength(2);
+    expect(response.body.events.map((e) => e.eventCode)).toEqual([
+      'PG03',
+      'PG05',
+    ]);
+  });
 });
 
 describe('GET /api/events/search', () => {

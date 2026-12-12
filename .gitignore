@@ -23,6 +23,10 @@ frontend/dist/
 coverage/
 backend/coverage/
 frontend/coverage/
+test-results/
+frontend/test-results/
+playwright-report/
+frontend/playwright-report/
 
 # Logs & IDE/OS files
 *.log

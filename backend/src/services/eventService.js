@@ -136,14 +136,77 @@ const createEvent = async (data) => {
   }
 };
 
-const getUpcomingEvents = async () => {
-  return Event.find({ dateTime: { $gt: new Date() } })
-    .sort({ dateTime: 1 })
-    .lean();
+const SORT_OPTIONS = {
+  date_asc: { dateTime: 1 },
+  price_asc: { ticketPrice: 1, dateTime: 1 },
+  price_desc: { ticketPrice: -1, dateTime: 1 },
+  seats_desc: { availableSeats: -1, dateTime: 1 },
 };
 
-const getCachedUpcomingEvents = () =>
-  fetchWithCache('events:upcoming', 60, getUpcomingEvents);
+const parsePaginationOptions = (query = {}) => {
+  const hasPagination = query.page !== undefined || query.limit !== undefined;
+  const rawSort = String(query.sort || 'date_asc').trim();
+  const sortKey = Object.prototype.hasOwnProperty.call(SORT_OPTIONS, rawSort)
+    ? rawSort
+    : 'date_asc';
+
+  if (!hasPagination) {
+    return { paginated: false, page: 1, limit: null, sortKey };
+  }
+
+  const parsedPage = Number.parseInt(query.page, 10);
+  const parsedLimit = Number.parseInt(query.limit, 10);
+  const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+  const limit =
+    Number.isFinite(parsedLimit) && parsedLimit >= 1
+      ? Math.min(100, parsedLimit)
+      : 12;
+
+  return { paginated: true, page, limit, sortKey };
+};
+
+const executeEventQuery = async (query, options = {}) => {
+  const { paginated, page, limit, sortKey } = parsePaginationOptions(options);
+  const sortSpec = SORT_OPTIONS[sortKey];
+
+  if (!paginated) {
+    const events = await Event.find(query).sort(sortSpec).lean();
+    return {
+      events,
+      total: events.length,
+      page: 1,
+      limit: events.length || 12,
+      totalPages: 1,
+    };
+  }
+
+  const skip = (page - 1) * limit;
+  const [events, total] = await Promise.all([
+    Event.find(query).sort(sortSpec).skip(skip).limit(limit).lean(),
+    Event.countDocuments(query),
+  ]);
+
+  return {
+    events,
+    total,
+    page,
+    limit,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  };
+};
+
+const getUpcomingEvents = async (options = {}) => {
+  return executeEventQuery({ dateTime: { $gt: new Date() } }, options);
+};
+
+const getCachedUpcomingEvents = (options = {}) => {
+  const { paginated, page, limit, sortKey } = parsePaginationOptions(options);
+  const cacheKey = paginated
+    ? `events:upcoming:p${page}:l${limit}:${sortKey}`
+    : `events:upcoming:all:${sortKey}`;
+
+  return fetchWithCache(cacheKey, 60, () => getUpcomingEvents(options));
+};
 
 const getEventById = async (eventId) => {
   assertValidObjectId(eventId, 'event ID');
@@ -164,7 +227,7 @@ const getCachedEventById = (eventId) => {
 
 const searchEvents = async (filters) => {
   const query = buildSearchQuery(filters);
-  return Event.find(query).sort({ dateTime: 1 }).lean();
+  return executeEventQuery(query, filters);
 };
 
 const getEventSuggestions = async ({

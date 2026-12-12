@@ -168,6 +168,38 @@ export default function Login() {
             {loading ? 'Logging in...' : 'Login'}
           </button>
 
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Reviewer Quick Fill (Verified Demo Accounts)
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setForm({
+                    email: 'customer@eventsphere.demo',
+                    password: 'DemoUser@123',
+                  })
+                }
+                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700"
+              >
+                Fill Demo Customer
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setForm({
+                    email: 'admin@eventsphere.demo',
+                    password: 'DemoAdmin@123',
+                  })
+                }
+                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700"
+              >
+                Fill Demo Admin
+              </button>
+            </div>
+          </div>
+
           <p className="text-center text-sm text-slate-500">
             Don&apos;t have an account?{' '}
             <Link

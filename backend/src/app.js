@@ -11,6 +11,7 @@ const bookingRoutes = require('./routes/bookingRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const cache = require('./utils/cache');
+const { openApiSpec, renderSwaggerHtml } = require('./docs/openapi');
 const { sanitizeRequest } = require('./middleware/sanitizeMiddleware');
 const { apiLimiter } = require('./middleware/rateLimitMiddleware');
 const {
@@ -58,6 +59,18 @@ app.get('/api/health', (_req, res) => {
     pid: process.pid,
     cacheBackend: cache.getStats().backend,
   });
+});
+
+app.get('/api/docs.json', (_req, res) => {
+  res.status(200).json(openApiSpec);
+});
+
+app.get('/api/docs', (_req, res) => {
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https:;"
+  );
+  res.status(200).type('html').send(renderSwaggerHtml());
 });
 
 app.use('/api/auth', authRoutes);

@@ -153,4 +153,29 @@ describe('Authentication Pages & ProtectedRoute', () => {
 
     expect(screen.getByText('Events Page')).toBeInTheDocument();
   });
+
+  it('populates verified demo customer and demo admin credentials via quick-fill buttons', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    await user.click(screen.getByRole('button', { name: /fill demo customer/i }));
+    expect(screen.getByLabelText(/email/i)).toHaveValue(
+      'customer@eventsphere.demo'
+    );
+    expect(screen.getByLabelText(/password/i)).toHaveValue('DemoUser@123');
+
+    await user.click(screen.getByRole('button', { name: /fill demo admin/i }));
+    expect(screen.getByLabelText(/email/i)).toHaveValue(
+      'admin@eventsphere.demo'
+    );
+    expect(screen.getByLabelText(/password/i)).toHaveValue('DemoAdmin@123');
+  });
 });
