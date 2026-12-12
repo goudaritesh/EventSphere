@@ -145,9 +145,10 @@ export default function Events() {
     startIndex + EVENTS_PER_PAGE
   );
 
-  const totalSeatsAvailable = events.reduce(
-    (sum, item) => sum + Number(item.availableSeats || 0),
-    0
+  const totalSeatsAvailable = useMemo(
+    () =>
+      events.reduce((sum, item) => sum + Number(item.availableSeats || 0), 0),
+    [events]
   );
 
   return (
@@ -396,8 +397,12 @@ export default function Events() {
           </div>
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {paginatedEvents.map((eventItem) => (
-              <EventCard key={eventItem._id} event={eventItem} />
+            {paginatedEvents.map((eventItem, index) => (
+              <EventCard
+                key={eventItem._id}
+                event={eventItem}
+                priority={safePage === 1 && index < 3}
+              />
             ))}
           </div>
 

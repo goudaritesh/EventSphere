@@ -17,6 +17,10 @@ const errorHandler = (err, _req, res, _next) => {
     message = 'Duplicate resource value';
   }
 
+  if (statusCode === 500 && process.env.NODE_ENV !== 'test') {
+    console.error('[ServerError]', err);
+  }
+
   res.status(statusCode).json({
     success: false,
     message: statusCode === 500 ? 'Internal server error' : message,

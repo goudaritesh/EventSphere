@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Ticket, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -9,6 +9,14 @@ export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  useEffect(() => {
+    const preload = () => {
+      import('./Events').catch(() => {});
+    };
+    const timerId = setTimeout(preload, 300);
+    return () => clearTimeout(timerId);
+  }, []);
 
   const [form, setForm] = useState({
     email: '',

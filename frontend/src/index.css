@@ -26,3 +26,8 @@
     linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
   background-size: 32px 32px;
 }
+
+.event-card-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 380px;
+}

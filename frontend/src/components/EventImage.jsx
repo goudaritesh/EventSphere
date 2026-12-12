@@ -3,6 +3,7 @@ import { getCategoryFallbackImage, resolveEventImage } from '../utils/eventImage
 export default function EventImage({
   event,
   alt,
+  priority = false,
   className = 'h-full w-full object-cover',
 }) {
   const src = resolveEventImage(event);
@@ -12,7 +13,9 @@ export default function EventImage({
     <img
       src={src}
       alt={alt || event?.name || 'Event cover image'}
-      loading="lazy"
+      loading={priority ? 'eager' : 'lazy'}
+      decoding="async"
+      fetchpriority={priority ? 'high' : 'low'}
       className={className}
       onError={(e) => {
         if (!e.currentTarget.dataset.fallbackApplied) {

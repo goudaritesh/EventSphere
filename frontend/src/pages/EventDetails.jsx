@@ -167,6 +167,7 @@ export default function EventDetails() {
           <div className="relative h-60 sm:h-72 overflow-hidden bg-slate-900 text-white">
             <EventImage
               event={event}
+              priority
               className="h-full w-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/55 to-slate-950/20" />

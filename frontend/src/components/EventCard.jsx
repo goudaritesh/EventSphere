@@ -30,7 +30,7 @@ const CATEGORY_STYLES = {
   },
 };
 
-export default function EventCard({ event }) {
+export default function EventCard({ event, priority = false }) {
   const isSoldOut = event.availableSeats <= 0;
   const hasStarted = new Date(event.dateTime) <= new Date();
   const isLowSeats = !isSoldOut && event.availableSeats <= 10;
@@ -47,11 +47,12 @@ export default function EventCard({ event }) {
     : Math.min(100, Math.max(10, Math.round((event.availableSeats / 200) * 100)));
 
   return (
-    <article className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg hover:shadow-slate-900/5">
+    <article className="event-card-cv group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-transform duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg hover:shadow-slate-900/5">
       <div>
         <div className="relative h-44 w-full overflow-hidden bg-slate-900">
           <EventImage
             event={event}
+            priority={priority}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent" />
@@ -63,13 +64,13 @@ export default function EventCard({ event }) {
               >
                 {event.category}
               </span>
-              <span className="rounded-md bg-slate-950/75 px-2 py-1 font-mono text-[11px] font-semibold text-slate-100 backdrop-blur-sm">
+              <span className="rounded-md bg-slate-950/85 px-2 py-1 font-mono text-[11px] font-semibold text-slate-100">
                 #{event.eventCode}
               </span>
             </div>
 
             {eventDate && (
-              <div className="flex shrink-0 flex-col items-center rounded-xl border border-white/25 bg-white/95 px-2.5 py-1 text-center shadow-sm backdrop-blur-sm">
+              <div className="flex shrink-0 flex-col items-center rounded-xl border border-white/25 bg-white/95 px-2.5 py-1 text-center shadow-sm">
                 <span className="text-[10px] font-bold tracking-wider text-indigo-600">
                   {monthLabel}
                 </span>

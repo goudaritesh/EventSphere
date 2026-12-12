@@ -66,7 +66,7 @@ describe('Events, EventDetails, and MyBookings', () => {
     expect(eventHeadings.length).toBeGreaterThan(0);
     expect(
       screen.getByRole('img', { name: 'JavaScript Developer Conference' })
-    ).toHaveAttribute('src', '/images/events/js-summit.jpg');
+    ).toHaveAttribute('src', '/images/events/js-summit.webp');
 
     await user.type(screen.getByPlaceholderText(/search by event name/i), 'Music');
     await user.click(screen.getByRole('button', { name: /search/i }));
@@ -126,7 +126,7 @@ describe('Events, EventDetails, and MyBookings', () => {
     expect(eventHeadings.length).toBeGreaterThan(0);
     expect(
       screen.getByRole('img', { name: 'JavaScript Developer Conference' })
-    ).toHaveAttribute('src', '/images/events/js-summit.jpg');
+    ).toHaveAttribute('src', '/images/events/js-summit.webp');
 
     const qtyInput = screen.getByLabelText(/number of tickets/i);
     await user.clear(qtyInput);
@@ -240,7 +240,7 @@ describe('Events, EventDetails, and MyBookings', () => {
     expect(eventHeadings.length).toBeGreaterThan(0);
     expect(
       screen.getByRole('img', { name: 'JavaScript Developer Conference' })
-    ).toHaveAttribute('src', '/images/events/js-summit.jpg');
+    ).toHaveAttribute('src', '/images/events/js-summit.webp');
     expect(
       screen.getByRole('link', { name: /download qr/i })
     ).toHaveAttribute('download', 'ticket-b-1.png');

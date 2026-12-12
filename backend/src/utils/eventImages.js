@@ -1,43 +1,46 @@
 const TITLE_IMAGE_RULES = [
-  [/indie/i, '/images/events/indie-night.jpg'],
-  [/symphony|orchestra|classical music/i, '/images/events/symphony-live.jpg'],
-  [/acoustic|unplugged|guitar/i, '/images/events/acoustic-sessions.jpg'],
-  [/electronic|edm|dj|pulse|techno/i, '/images/events/electronic-pulse.jpg'],
-  [/cloud|aws|devops|kubernetes/i, '/images/events/cloud-summit.jpg'],
-  [/product|leaders|forum|business/i, '/images/events/product-leaders.jpg'],
+  [/indie/i, '/images/events/indie-night.webp'],
+  [
+    /symphony|orchestra|classical music/i,
+    '/images/events/symphony-live.webp',
+  ],
+  [/acoustic|unplugged|guitar/i, '/images/events/acoustic-sessions.webp'],
+  [/electronic|edm|dj|pulse|techno/i, '/images/events/electronic-pulse.webp'],
+  [/cloud|aws|devops|kubernetes/i, '/images/events/cloud-summit.webp'],
+  [/product|leaders|forum|business/i, '/images/events/product-leaders.webp'],
   [
     /ai\b|artificial intelligence|ml|machine learning/i,
-    '/images/events/ai-builders.jpg',
+    '/images/events/ai-builders.webp',
   ],
-  [/design|ui|ux|figma/i, '/images/events/design-systems.jpg'],
+  [/design|ui|ux|figma/i, '/images/events/design-systems.webp'],
   [
     /champion|cup|football|cricket|stadium/i,
-    '/images/events/champions-cup.jpg',
+    '/images/events/champions-cup.webp',
   ],
-  [/badminton|tennis|shuttle/i, '/images/events/badminton-open.jpg'],
-  [/marathon|run|race|athletics/i, '/images/events/marathon-expo.jpg'],
-  [/futsal|soccer|turf/i, '/images/events/futsal-clash.jpg'],
-  [/moonlight|stage|broadway/i, '/images/events/moonlight-stage.jpg'],
-  [/drama|play|shakespeare/i, '/images/events/classic-drama.jpg'],
-  [/comedy|improv|stand-?up/i, '/images/events/comedy-gala.jpg'],
-  [/folk|heritage|dance|cultural/i, '/images/events/folk-heritage.jpg'],
-  [/js\b|javascript|react|node/i, '/images/events/js-summit.jpg'],
-  [/full-?stack|meetup|hackathon/i, '/images/events/fullstack-meetup.jpg'],
-  [/devsecops|security|cyber|server/i, '/images/events/devsecops.jpg'],
-  [/open source|linux|community/i, '/images/events/open-source.jpg'],
-  [/food|culinary|street/i, '/images/events/food-culture.jpg'],
-  [/startup|demo|pitch|founder/i, '/images/events/startup-demo.jpg'],
-  [/photo|camera|architecture/i, '/images/events/photo-walk.jpg'],
-  [/carnival|creators|fair/i, '/images/events/creators-carnival.jpg'],
+  [/badminton|tennis|shuttle/i, '/images/events/badminton-open.webp'],
+  [/marathon|run|race|athletics/i, '/images/events/marathon-expo.webp'],
+  [/futsal|soccer|turf/i, '/images/events/futsal-clash.webp'],
+  [/moonlight|stage|broadway/i, '/images/events/moonlight-stage.webp'],
+  [/drama|play|shakespeare/i, '/images/events/classic-drama.webp'],
+  [/comedy|improv|stand-?up/i, '/images/events/comedy-gala.webp'],
+  [/folk|heritage|dance|cultural/i, '/images/events/folk-heritage.webp'],
+  [/js\b|javascript|react|node/i, '/images/events/js-summit.webp'],
+  [/full-?stack|meetup|hackathon/i, '/images/events/fullstack-meetup.webp'],
+  [/devsecops|security|cyber|server/i, '/images/events/devsecops.webp'],
+  [/open source|linux|community/i, '/images/events/open-source.webp'],
+  [/food|culinary|street/i, '/images/events/food-culture.webp'],
+  [/startup|demo|pitch|founder/i, '/images/events/startup-demo.webp'],
+  [/photo|camera|architecture/i, '/images/events/photo-walk.webp'],
+  [/carnival|creators|fair/i, '/images/events/creators-carnival.webp'],
 ];
 
 const CATEGORY_DEFAULT_IMAGES = {
-  Concert: '/images/events/indie-night.jpg',
-  Conference: '/images/events/cloud-summit.jpg',
-  Sports: '/images/events/champions-cup.jpg',
-  Theatre: '/images/events/moonlight-stage.jpg',
-  Technology: '/images/events/js-summit.jpg',
-  Other: '/images/events/creators-carnival.jpg',
+  Concert: '/images/events/indie-night.webp',
+  Conference: '/images/events/cloud-summit.webp',
+  Sports: '/images/events/champions-cup.webp',
+  Theatre: '/images/events/moonlight-stage.webp',
+  Technology: '/images/events/js-summit.webp',
+  Other: '/images/events/creators-carnival.webp',
 };
 
 const isSafeImageUrl = (value) => {
@@ -50,13 +53,16 @@ const isSafeImageUrl = (value) => {
   );
 };
 
+const normalizeLocalEventImage = (url) =>
+  url.replace(/^(\/images\/events\/.+)\.(jpg|jpeg|png)$/i, '$1.webp');
+
 const resolveEventImageUrl = ({
   name = '',
   category = '',
   imageUrl = '',
 } = {}) => {
   if (isSafeImageUrl(imageUrl)) {
-    return imageUrl.trim();
+    return normalizeLocalEventImage(imageUrl.trim());
   }
 
   for (const [pattern, path] of TITLE_IMAGE_RULES) {
