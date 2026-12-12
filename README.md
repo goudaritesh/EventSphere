@@ -10,14 +10,14 @@ A full-stack MERN (MongoDB, Express.js, React.js, Node.js) Event Ticket Booking 
 
 ![EventSphere Live Walkthrough Demo](screenshots/eventsphere-demo.gif)
 
-### 30-Second Reviewer Quick Start (Verified Demo Customer)
+### 30-Second Reviewer Quick Start (Verified Sandbox Demo Accounts)
 
-A pre-verified **Customer** account is seeded and available on the [Login screen](https://eventsphere-pearl.vercel.app/login) via the **Fill Demo Customer** quick-fill button (bypassing email OTP wait):
+Pre-verified sandbox accounts are seeded for assessment review (bypassing email OTP wait) to test both Customer and Admin workflows live on [EventSphere](https://eventsphere-pearl.vercel.app/login):
 
 | Role | Email | Password | Capabilities |
 | --- | --- | --- | --- |
-| **Customer** | `customer@eventsphere.demo` | `DemoUser@123` | Browse/search 120 events, book tickets with QR + WhatsApp share, cancel bookings |
-| **Admin** | *(Provisioned server-side via `npm run seed:admin`)* | *(Provided privately to reviewers; never exposed in client UI)* | Executive BI Dashboard, create/edit/delete events, replenish seats & view analytics |
+| **Customer** | `customer@eventsphere.demo` | `DemoUser@123` | One-click **Fill Demo Customer** on Login, browse/search 120 events, book tickets with QR + WhatsApp share, cancel bookings |
+| **Admin** | `admin@eventsphere.demo` | `DemoAdmin@123` | Executive BI Dashboard, create/edit/delete events, replenish seats & view analytics *(sandbox demo account; excluded from client quick-fill UI)* |
 
 ---
 
