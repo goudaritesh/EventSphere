@@ -299,6 +299,11 @@ EventSphere/
 ├── docs/
 │   └── TEST_REPORT.md
 ├── prompts/
+│   ├── README.md
+│   ├── Antigravity/
+│   │   ├── transcript_full.jsonl
+│   │   └── subagents/
+│   └── ChatGPT/
 ├── screenshots/
 ├── .gitignore
 └── README.md
@@ -665,9 +670,8 @@ Place captured UI screenshots in `screenshots/`:
 ## Future Improvements
 
 - Migrate backend to TypeScript if required by the reviewer.
-- Add pagination and sorting options on `GET /api/events` and `GET /api/bookings/me`.
-- Add rate limiting on authentication routes (`express-rate-limit`) and refresh token rotation.
-- Deploy backend and frontend to cloud hosting and add CI/CD GitHub Actions workflows.
+- Add cursor/server-side pagination options on `GET /api/bookings/me`.
+- Add refresh token rotation and automated CI/CD GitHub Actions workflows for cloud deployment.
 
 ---
 
