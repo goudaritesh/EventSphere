@@ -167,6 +167,54 @@ const searchEvents = async (filters) => {
   return Event.find(query).sort({ dateTime: 1 }).lean();
 };
 
+const getEventSuggestions = async ({
+  q = '',
+  field = 'name',
+  limit = 8,
+} = {}) => {
+  const targetField = field === 'venue' ? 'venue' : 'name';
+  const trimmed = String(q || '').trim();
+  const safeLimit = Math.min(15, Math.max(1, Number(limit) || 8));
+
+  const cacheKey = `events:suggestions:${targetField}:${trimmed.toLowerCase()}:${safeLimit}`;
+
+  return fetchWithCache(cacheKey, 60, async () => {
+    const query = { dateTime: { $gt: new Date() } };
+    if (trimmed) {
+      query[targetField] = {
+        $regex: escapeRegex(trimmed),
+        $options: 'i',
+      };
+    }
+
+    const events = await Event.find(query)
+      .select('_id name venue category dateTime')
+      .sort({ dateTime: 1 })
+      .limit(safeLimit * 3)
+      .lean();
+
+    const seen = new Set();
+    const suggestions = [];
+
+    for (const evt of events) {
+      const label = evt[targetField];
+      if (!label) continue;
+      const dedupeKey = label.toLowerCase();
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+      suggestions.push({
+        label,
+        category: evt.category,
+        venue: evt.venue,
+        eventId: evt._id,
+      });
+      if (suggestions.length >= safeLimit) break;
+    }
+
+    return suggestions;
+  });
+};
+
 const updateEvent = async (eventId, data) => {
   assertValidObjectId(eventId, 'event ID');
 
@@ -257,6 +305,7 @@ module.exports = {
   getEventById,
   getCachedEventById,
   searchEvents,
+  getEventSuggestions,
   updateEvent,
   deleteEvent,
   addEventSeats,

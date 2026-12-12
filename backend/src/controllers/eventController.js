@@ -3,6 +3,7 @@ const {
   getCachedUpcomingEvents,
   getCachedEventById,
   searchEvents,
+  getEventSuggestions,
   updateEvent,
   deleteEvent,
   addEventSeats,
@@ -63,6 +64,20 @@ const search = async (req, res, next) => {
   }
 };
 
+const suggestions = async (req, res, next) => {
+  try {
+    const { data: items, cacheStatus } = await getEventSuggestions(req.query);
+    res.setHeader('X-Cache', cacheStatus);
+    return res.status(200).json({
+      success: true,
+      count: items.length,
+      suggestions: items,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 const update = async (req, res, next) => {
   try {
     const event = await updateEvent(req.params.id, req.body);
@@ -110,6 +125,7 @@ module.exports = {
   getAll,
   getOne,
   search,
+  suggestions,
   update,
   remove,
   addSeats,

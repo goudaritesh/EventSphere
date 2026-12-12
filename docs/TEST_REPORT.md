@@ -16,8 +16,8 @@
 
 | Suite | Command | Files / Suites | Total Tests | Passed | Failed |
 | --- | --- | --- | --- | --- | --- |
-| Backend Jest + Supertest | `npm test` / `npm run test:coverage` | 9 suites | 72 | 72 | 0 |
-| Frontend Vitest + RTL | `npm run test:run` | 9 files | 27 | 27 | 0 |
+| Backend Jest + Supertest | `npm test` / `npm run test:coverage` | 9 suites | 74 | 74 | 0 |
+| Frontend Vitest + RTL | `npm run test:run` | 9 files | 28 | 28 | 0 |
 | Backend ESLint | `npm run lint` | `src` + `tests` | — | 0 errors | 0 |
 | Frontend ESLint | `npm run lint` | `src` | — | 0 errors | 0 |
 | Frontend Production Build | `npm run build` | `vite build` | — | Passed | 0 |
@@ -107,6 +107,6 @@ Executed directly against the Express app listening on local HTTP (`127.0.0.1:50
 
 ## 8. Final Outcome
 
-- **Backend:** 9/9 suites passed (72/72 tests), 0 ESLint errors.
-- **Frontend:** 9/9 test files passed (27/27 tests), 0 ESLint errors, Vite production build succeeded.
+- **Backend:** 9/9 suites passed (74/74 tests), 0 ESLint errors.
+- **Frontend:** 9/9 test files passed (28/28 tests), 0 ESLint errors, Vite production build succeeded.
 - **Live E2E HTTP + MongoDB check:** All 12 workflow steps passed.

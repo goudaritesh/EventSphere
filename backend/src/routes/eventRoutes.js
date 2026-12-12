@@ -4,6 +4,7 @@ const {
   getAll,
   getOne,
   search,
+  suggestions,
   update,
   remove,
   addSeats,
@@ -24,6 +25,7 @@ const router = express.Router();
 // Protected read routes (declare /search before /:id to avoid route parameter collision)
 router.get('/', protect, getAll);
 router.get('/search', protect, search);
+router.get('/suggestions', protect, suggestions);
 router.get('/:id', protect, getOne);
 
 // Admin-only routes

@@ -284,6 +284,7 @@ Base URL: `http://localhost:5000/api`
 | `POST` | `/auth/login` | Public | Authenticate verified user (`403` if email unverified) and return `{ user, token }` |
 | `GET` | `/events` | Authenticated | List upcoming events sorted by `dateTime` |
 | `GET` | `/events/search` | Authenticated | Filter by `name`, `venue`, `category`, `startDate`, `endDate`, `minPrice`, `maxPrice` |
+| `GET` | `/events/suggestions` | Authenticated | Cached typeahead auto-suggestions (`?q=...&field=name\|venue`) |
 | `GET` | `/events/:id` | Authenticated | Fetch single event details |
 | `POST` | `/events` | Admin | Create an event (`409` on duplicate `eventCode`) |
 | `PUT` | `/events/:id` | Admin | Update event fields (`409` on duplicate `eventCode`) |
@@ -435,8 +436,8 @@ npm run build
 ## Test Report
 
 All automated test suites, coverage metrics, live HTTP end-to-end checks, and bug fixes are documented in [docs/TEST_REPORT.md](docs/TEST_REPORT.md):
-- **Backend (`jest --coverage --runInBand`):** 9 suites, **72/72 tests passed**, 0 ESLint errors.
-- **Frontend (`vitest run`):** 9 test files, **27/27 tests passed**, 0 ESLint errors, `vite build` succeeded.
+- **Backend (`jest --coverage --runInBand`):** 9 suites, **74/74 tests passed**, 0 ESLint errors.
+- **Frontend (`vitest run`):** 9 test files, **28/28 tests passed**, 0 ESLint errors, `vite build` succeeded.
 - **Live HTTP + MongoDB E2E Check:** Verified full registration, login, RBAC, event creation, seat addition, search, booking, history, deletion guard (`409`), and cancellation/seat restoration (`200`).
 
 ---
@@ -487,7 +488,7 @@ Place captured UI screenshots in `screenshots/`:
 ### Personal Contribution, Review & Verification
 - Confirmed every phase plan and technology choice before implementation.
 - Reviewed all generated code, business rules, and commit diffs with Red → Green → Refactor Git history preserved and AI co-authorship trailers included.
-- Observed and verified all automated test runs (`72/72` backend, `27/27` frontend), ESLint checks, Vite production builds, and live Express + MongoDB HTTP workflow checks.
+- Observed and verified all automated test runs (`74/74` backend, `28/28` frontend), ESLint checks, Vite production builds, and live Express + MongoDB HTTP workflow checks.
 - **Challenge Resolved:** Discovered that local Windows MongoDB runs as a standalone server (`setName` undefined), which rejects `session.withTransaction()`. Reviewed and verified the `runInOptionalTransaction` fallback using atomic `findOneAndUpdate` conditional queries and compensating updates backed by concurrency tests.
 
 ### Reflection

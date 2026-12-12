@@ -332,7 +332,10 @@ describe('GET /api/events/suggestions', () => {
     expect(nameRes.headers['x-cache']).toBe('MISS');
     expect(nameRes.body.suggestions).toHaveLength(2);
     expect(nameRes.body.suggestions.map((s) => s.label)).toEqual(
-      expect.arrayContaining(['JavaScript Developer Summit', 'Jazz Acoustic Night'])
+      expect.arrayContaining([
+        'JavaScript Developer Summit',
+        'Jazz Acoustic Night',
+      ])
     );
 
     const cachedRes = await request(app)

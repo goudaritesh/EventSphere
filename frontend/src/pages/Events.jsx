@@ -14,6 +14,7 @@ import {
 import api from '../services/api';
 import EventCard from '../components/EventCard';
 import AlertBanner from '../components/AlertBanner';
+import SearchAutocomplete from '../components/SearchAutocomplete';
 import { getApiErrorMessage } from '../utils/apiError';
 
 const CATEGORIES = [
@@ -96,6 +97,12 @@ export default function Events() {
   const handleSearch = async (event) => {
     event.preventDefault();
     await executeSearch(filters);
+  };
+
+  const handleSuggestionSelect = async (field, value) => {
+    const nextFilters = { ...filters, [field]: value };
+    setFilters(nextFilters);
+    await executeSearch(nextFilters);
   };
 
   const handleCategoryChip = async (category) => {
@@ -216,31 +223,29 @@ export default function Events() {
         className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
       >
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              name="name"
-              type="text"
-              value={filters.name}
-              onChange={handleFilterChange}
-              placeholder="Search by event name"
-              aria-label="Search by event name"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
-            />
-          </div>
+          <SearchAutocomplete
+            name="name"
+            field="name"
+            value={filters.name}
+            onChange={handleFilterChange}
+            onSelectSuggestion={(val) => handleSuggestionSelect('name', val)}
+            placeholder="Search by event name"
+            ariaLabel="Search by event name"
+            icon={Search}
+            localEvents={events}
+          />
 
-          <div className="relative">
-            <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              name="venue"
-              type="text"
-              value={filters.venue}
-              onChange={handleFilterChange}
-              placeholder="Filter by venue"
-              aria-label="Filter by venue"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
-            />
-          </div>
+          <SearchAutocomplete
+            name="venue"
+            field="venue"
+            value={filters.venue}
+            onChange={handleFilterChange}
+            onSelectSuggestion={(val) => handleSuggestionSelect('venue', val)}
+            placeholder="Filter by venue"
+            ariaLabel="Filter by venue"
+            icon={MapPin}
+            localEvents={events}
+          />
 
           <div className="relative">
             <Tag className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
