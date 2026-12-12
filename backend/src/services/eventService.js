@@ -4,6 +4,25 @@ const InventoryLog = require('../models/InventoryLog');
 const AppError = require('../utils/AppError');
 const assertValidObjectId = require('../utils/validateObjectId');
 const { resolveEventImageUrl } = require('../utils/eventImages');
+const cache = require('../utils/cache');
+
+const invalidateEventAndDashboardCache = async () => {
+  await Promise.all([
+    cache.delByPrefix('events:'),
+    cache.delByPrefix('admin:'),
+  ]);
+};
+
+const fetchWithCache = async (key, ttlSeconds, fetcher) => {
+  const cached = await cache.get(key);
+  if (cached !== null) {
+    return { data: cached, cacheStatus: 'HIT' };
+  }
+
+  const fresh = await fetcher();
+  await cache.set(key, fresh, ttlSeconds);
+  return { data: fresh, cacheStatus: 'MISS' };
+};
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -102,11 +121,13 @@ const buildSearchQuery = (filters) => {
 
 const createEvent = async (data) => {
   try {
-    return await Event.create({
+    const created = await Event.create({
       ...data,
       eventCode: data.eventCode.toUpperCase().trim(),
       imageUrl: resolveEventImageUrl(data),
     });
+    await invalidateEventAndDashboardCache();
+    return created;
   } catch (error) {
     if (error.code === 11000) {
       throw new AppError('Event code already exists', 409);
@@ -116,22 +137,34 @@ const createEvent = async (data) => {
 };
 
 const getUpcomingEvents = async () => {
-  return Event.find({ dateTime: { $gt: new Date() } }).sort({ dateTime: 1 });
+  return Event.find({ dateTime: { $gt: new Date() } })
+    .sort({ dateTime: 1 })
+    .lean();
 };
+
+const getCachedUpcomingEvents = () =>
+  fetchWithCache('events:upcoming', 60, getUpcomingEvents);
 
 const getEventById = async (eventId) => {
   assertValidObjectId(eventId, 'event ID');
 
-  const event = await Event.findById(eventId);
+  const event = await Event.findById(eventId).lean();
   if (!event) {
     throw new AppError('Event not found', 404);
   }
   return event;
 };
 
+const getCachedEventById = (eventId) => {
+  assertValidObjectId(eventId, 'event ID');
+  return fetchWithCache(`events:detail:${eventId}`, 60, () =>
+    getEventById(eventId)
+  );
+};
+
 const searchEvents = async (filters) => {
   const query = buildSearchQuery(filters);
-  return Event.find(query).sort({ dateTime: 1 });
+  return Event.find(query).sort({ dateTime: 1 }).lean();
 };
 
 const updateEvent = async (eventId, data) => {
@@ -159,6 +192,7 @@ const updateEvent = async (eventId, data) => {
     if (!event) {
       throw new AppError('Event not found', 404);
     }
+    await invalidateEventAndDashboardCache();
     return event;
   } catch (error) {
     if (error.code === 11000) {
@@ -182,6 +216,7 @@ const deleteEvent = async (eventId) => {
   }
 
   await Event.findByIdAndDelete(eventId);
+  await invalidateEventAndDashboardCache();
   return existingEvent;
 };
 
@@ -211,15 +246,19 @@ const addEventSeats = async (eventId, seats, adminId) => {
     });
   }
 
+  await invalidateEventAndDashboardCache();
   return event;
 };
 
 module.exports = {
   createEvent,
   getUpcomingEvents,
+  getCachedUpcomingEvents,
   getEventById,
+  getCachedEventById,
   searchEvents,
   updateEvent,
   deleteEvent,
   addEventSeats,
+  invalidateEventAndDashboardCache,
 };

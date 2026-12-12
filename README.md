@@ -72,10 +72,11 @@ Event ticketing platforms must maintain strict inventory consistency when multip
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | React 18, JavaScript (ES6+), Vite 6, Tailwind CSS 3, React Router 7, Recharts, Axios, Lucide Icons |
-| Backend | Node.js, Express.js, JavaScript (ES6+) |
-| Database | MongoDB, Mongoose 8 |
-| Auth & Security | JSON Web Tokens (`jsonwebtoken`), `bcrypt`, `nodemailer`, `qrcode`, `helmet`, `cors`, `zod` |
+| Frontend | React 18 (`React.lazy` + `Suspense`), JavaScript (ES6+), Vite 6, Tailwind CSS 3, React Router 7, Recharts, Axios, Lucide Icons |
+| Backend | Node.js (Cluster-ready), Express.js, JavaScript (ES6+), `compression` |
+| Database & Cache | MongoDB, Mongoose 8 (connection pooled + indexed), Redis (`ioredis`) / In-Memory TTL Cache |
+| Auth & Security | JWT (`jsonwebtoken`), `bcrypt`, `express-rate-limit`, `sanitizeMiddleware`, `helmet`, `cors`, `zod`, `nodemailer`, `qrcode` |
+| Infra & Scaling | Nginx (`least_conn` Load Balancer), Docker & `docker-compose.yml` (multi-instance stateless APIs) |
 | Backend Testing | Jest, Supertest |
 | Frontend Testing | Vitest, React Testing Library, `jsdom` |
 | Code Quality | ESLint, Prettier |
@@ -87,22 +88,21 @@ Event ticketing platforms must maintain strict inventory consistency when multip
 ## Architecture Overview
 
 ```text
-React SPA (Vite + Tailwind CSS + Axios JWT Interceptor)
-        │
-        │ HTTP / JSON (REST API)
-        ▼
-Express App (helmet, cors, morgan, express.json)
-        │
-        ├── Middleware (Zod validate, JWT protect, RBAC authorizeRoles, errorMiddleware)
-        ▼
-Controllers (authController, eventController, bookingController)
+React SPA (`React.lazy` Code Splitting + Vite + Axios JWT Interceptor)
         │
         ▼
-Services (authService, eventService, bookingService, transactionHelper)
+Nginx Load Balancer (`nginx/nginx.conf`, `least_conn`)
         │
         ▼
-Mongoose Models (User, Event, Booking)
+Stateless Express Instances (`api-1`, `api-2`, `api-3` / `npm run start:cluster`)
+        │  (helmet, compression, rateLimitMiddleware, sanitizeMiddleware, Zod, JWT, RBAC)
+        ├── Cache Layer (`cache.js`: Redis via `REDIS_URL` or In-Memory TTL fallback, `X-Cache`)
+        ▼
+Services (`authService`, `eventService`, `bookingService`, `adminService`, `transactionHelper`)
         │
+        ▼
+MongoDB (Connection Pool + Indexes + Atomic Seat Lock + Idempotency Keys)
+```
         ▼
 MongoDB Database
 ```
@@ -365,6 +365,9 @@ Copy `frontend/.env.example` to `frontend/.env` (`VITE_API_URL=http://localhost:
 | `SMTP_USER` | SMTP username | `your_smtp_email@gmail.com` |
 | `SMTP_PASS` | SMTP password / app password | *(app password)* |
 | `SMTP_FROM` | Email `From` header | `EventSphere <no-reply@eventsphere.local>` |
+| `REDIS_URL` | Optional Redis connection URI (falls back to in-memory TTL cache if unset) | `redis://127.0.0.1:6379` |
+| `RATE_LIMIT_MAX` / `AUTH_RATE_LIMIT_MAX` / `BOOKING_RATE_LIMIT_MAX` | Express rate-limit windows per IP | `300` / `30` / `40` |
+| `WORKERS` / `INSTANCE_ID` | Cluster worker count & instance label for load-balanced health check | `4` / `api-1` |
 
 ### Frontend (`frontend/.env`)
 | Variable | Description | Example |
@@ -398,6 +401,15 @@ cd frontend
 npm run dev
 ```
 
+```bash
+# Optional — Multi-core Horizontal Scaling (Cluster)
+cd backend
+npm run start:cluster
+
+# Optional — Load-Balanced Docker Stack (Nginx + 3 API instances + Redis + MongoDB + Frontend)
+docker compose up --build
+```
+
 ---
 
 ## How to Run Tests
@@ -423,7 +435,7 @@ npm run build
 ## Test Report
 
 All automated test suites, coverage metrics, live HTTP end-to-end checks, and bug fixes are documented in [docs/TEST_REPORT.md](docs/TEST_REPORT.md):
-- **Backend (`jest --coverage --runInBand`):** 8 suites, **66/66 tests passed**, 0 ESLint errors.
+- **Backend (`jest --coverage --runInBand`):** 9 suites, **72/72 tests passed**, 0 ESLint errors.
 - **Frontend (`vitest run`):** 9 test files, **27/27 tests passed**, 0 ESLint errors, `vite build` succeeded.
 - **Live HTTP + MongoDB E2E Check:** Verified full registration, login, RBAC, event creation, seat addition, search, booking, history, deletion guard (`409`), and cancellation/seat restoration (`200`).
 
@@ -475,7 +487,7 @@ Place captured UI screenshots in `screenshots/`:
 ### Personal Contribution, Review & Verification
 - Confirmed every phase plan and technology choice before implementation.
 - Reviewed all generated code, business rules, and commit diffs with Red → Green → Refactor Git history preserved and AI co-authorship trailers included.
-- Observed and verified all automated test runs (`66/66` backend, `27/27` frontend), ESLint checks, Vite production builds, and live Express + MongoDB HTTP workflow checks.
+- Observed and verified all automated test runs (`72/72` backend, `27/27` frontend), ESLint checks, Vite production builds, and live Express + MongoDB HTTP workflow checks.
 - **Challenge Resolved:** Discovered that local Windows MongoDB runs as a standalone server (`setName` undefined), which rejects `session.withTransaction()`. Reviewed and verified the `runInOptionalTransaction` fallback using atomic `findOneAndUpdate` conditional queries and compensating updates backed by concurrency tests.
 
 ### Reflection

@@ -44,6 +44,10 @@ const bookingSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    idempotencyKey: {
+      type: String,
+      trim: true,
+    },
   },
   {
     timestamps: true,
@@ -51,6 +55,15 @@ const bookingSchema = new mongoose.Schema(
 );
 
 bookingSchema.index({ user: 1, bookedAt: -1 });
+bookingSchema.index({ event: 1, status: 1 });
+bookingSchema.index({ bookedAt: -1 });
+bookingSchema.index(
+  { user: 1, idempotencyKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { idempotencyKey: { $type: 'string' } },
+  }
+);
 
 const Booking = mongoose.model('Booking', bookingSchema);
 

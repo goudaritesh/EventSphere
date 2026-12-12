@@ -8,7 +8,9 @@ const User = require('../../src/models/User');
 const Event = require('../../src/models/Event');
 const generateToken = require('../../src/utils/generateToken');
 const cache = require('../../src/utils/cache');
-const { createRateLimiter } = require('../../src/middleware/rateLimitMiddleware');
+const {
+  createRateLimiter,
+} = require('../../src/middleware/rateLimitMiddleware');
 
 process.env.JWT_SECRET =
   process.env.JWT_SECRET || 'test_secret_for_eventsphere_only';

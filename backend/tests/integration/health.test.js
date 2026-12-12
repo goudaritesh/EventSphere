@@ -6,9 +6,11 @@ describe('GET /api/health', () => {
     const response = await request(app).get('/api/health');
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({
+    expect(response.body).toMatchObject({
       success: true,
       message: 'EventSphere API is running',
     });
+    expect(response.body.instanceId).toBeDefined();
+    expect(typeof response.body.pid).toBe('number');
   });
 });

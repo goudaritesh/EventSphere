@@ -10,6 +10,7 @@ const app = require('../../src/app');
 const User = require('../../src/models/User');
 const Event = require('../../src/models/Event');
 const Booking = require('../../src/models/Booking');
+const cache = require('../../src/utils/cache');
 
 const TEST_DB_URI =
   process.env.MONGODB_TEST_URI || 'mongodb://127.0.0.1:27017/eventsphere_test';
@@ -37,6 +38,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  await cache.clear();
   const collections = mongoose.connection.collections;
   for (const key of Object.keys(collections)) {
     await collections[key].deleteMany({});

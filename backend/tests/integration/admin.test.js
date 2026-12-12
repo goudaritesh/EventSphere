@@ -10,6 +10,7 @@ const User = require('../../src/models/User');
 const Event = require('../../src/models/Event');
 const Booking = require('../../src/models/Booking');
 const generateToken = require('../../src/utils/generateToken');
+const cache = require('../../src/utils/cache');
 
 let adminToken;
 let customerToken;
@@ -24,6 +25,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  await cache.clear();
   await Promise.all(
     Object.values(mongoose.connection.collections).map((col) =>
       col.deleteMany({})

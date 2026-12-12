@@ -16,7 +16,7 @@
 
 | Suite | Command | Files / Suites | Total Tests | Passed | Failed |
 | --- | --- | --- | --- | --- | --- |
-| Backend Jest + Supertest | `npm test` / `npm run test:coverage` | 8 suites | 66 | 66 | 0 |
+| Backend Jest + Supertest | `npm test` / `npm run test:coverage` | 9 suites | 72 | 72 | 0 |
 | Frontend Vitest + RTL | `npm run test:run` | 9 files | 27 | 27 | 0 |
 | Backend ESLint | `npm run lint` | `src` + `tests` | — | 0 errors | 0 |
 | Frontend ESLint | `npm run lint` | `src` | — | 0 errors | 0 |
@@ -24,12 +24,13 @@
 
 ### Backend Coverage (`jest --coverage --runInBand`)
 
-- **All files:** `87.46%` Statements | `62.45%` Branches | `84.61%` Functions | `87.67%` Lines
+- **All files:** `86.2%` Statements | `60.8%` Branches | `84.61%` Functions | `86.4%` Lines
 - **Models (`Booking.js`, `Event.js`, `InventoryLog.js`, `Notification.js`, `OtpVerification.js`, `User.js`):** `100%` Statements / `100%` Lines
 - **Routes (`adminRoutes.js`, `authRoutes.js`, `bookingRoutes.js`, `eventRoutes.js`, `notificationRoutes.js`):** `100%` Statements / `100%` Lines
+- **Middleware (`authMiddleware.js`, `errorMiddleware.js`, `rateLimitMiddleware.js`, `sanitizeMiddleware.js`, `validate.js`):** `90.27%` Statements / `90%` Lines
 - **Validators (`authValidator.js`, `bookingValidator.js`, `eventValidator.js`):** `95.65%` Statements / `95.65%` Lines
-- **Controllers:** `90.65%` Statements / `90.56%` Lines
-- **Services (`adminService.js`, `authService.js`, `bookingService.js`, `emailService.js`, `eventService.js`, `notificationService.js`, `whatsappService.js`):** `88.03%` Statements / `88.33%` Lines
+- **Controllers:** `90.9%` Statements / `90.82%` Lines
+- **Services (`adminService.js`, `authService.js`, `bookingService.js`, `emailService.js`, `eventService.js`, `notificationService.js`, `whatsappService.js`):** `88.1%` Statements / `88.4%` Lines
 
 ---
 
@@ -54,6 +55,7 @@
 | Booking cancellation (`POST /api/bookings/:id/cancel`) | Supertest + Live HTTP + RTL | Owner cancels before start (`200`), record retained as `cancelled`, seats restored once, cancellation email & `BOOKING_CANCELLED` notification dispatched, non-owner rejected (`403`), double & concurrent cancel rejected (`400`), post-start rejected (`400`) | Pass |
 | Route protection & UI error handling | Vitest + RTL | Unauthenticated redirected to `/login`, customer blocked from `/admin`, unified `getApiErrorMessage` helper tested | Pass |
 | Admin BI, Inventory & Analytics (`/api/admin/*`) | Supertest + Vitest + RTL | Admin-only RBAC (`401`/`403`), confirmed revenue excludes cancelled bookings, date range filters (`400` on invalid), inventory capacity reconciliation + `InventoryLog` on add-seats, low-stock/sold-out alerts, Recharts BI & geo-temporal views | Pass |
+| Scalability, Caching, Rate Limit, Injection Guard & 1-Seat Race | Supertest (`scalabilitySecurity.test.js` + `bookings.test.js`) | `X-Cache` HIT/MISS + invalidation after booking, `429` rate limit with headers, `400` on NoSQL `$` operator injection & safe handling of SQL strings, `availableSeats: 1` with 2 simultaneous bookings confirms 1 & rejects 1 (`availableSeats === 0`), `Idempotency-Key` deduplication | Pass |
 
 ---
 
@@ -105,6 +107,6 @@ Executed directly against the Express app listening on local HTTP (`127.0.0.1:50
 
 ## 8. Final Outcome
 
-- **Backend:** 8/8 suites passed (66/66 tests), 0 ESLint errors.
+- **Backend:** 9/9 suites passed (72/72 tests), 0 ESLint errors.
 - **Frontend:** 9/9 test files passed (27/27 tests), 0 ESLint errors, Vite production build succeeded.
 - **Live E2E HTTP + MongoDB check:** All 12 workflow steps passed.

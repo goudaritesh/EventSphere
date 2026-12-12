@@ -1,7 +1,7 @@
 const {
   createEvent,
-  getUpcomingEvents,
-  getEventById,
+  getCachedUpcomingEvents,
+  getCachedEventById,
   searchEvents,
   updateEvent,
   deleteEvent,
@@ -23,7 +23,8 @@ const create = async (req, res, next) => {
 
 const getAll = async (_req, res, next) => {
   try {
-    const events = await getUpcomingEvents();
+    const { data: events, cacheStatus } = await getCachedUpcomingEvents();
+    res.setHeader('X-Cache', cacheStatus);
     return res.status(200).json({
       success: true,
       count: events.length,
@@ -36,7 +37,10 @@ const getAll = async (_req, res, next) => {
 
 const getOne = async (req, res, next) => {
   try {
-    const event = await getEventById(req.params.id);
+    const { data: event, cacheStatus } = await getCachedEventById(
+      req.params.id
+    );
+    res.setHeader('X-Cache', cacheStatus);
     return res.status(200).json({
       success: true,
       event,

@@ -6,10 +6,12 @@ const {
 
 const createBooking = async (req, res, next) => {
   try {
+    const idempotencyKey = req.get('Idempotency-Key');
     const booking = await bookTickets(
       req.user._id,
       req.params.id,
-      req.body.tickets
+      req.body.tickets,
+      idempotencyKey
     );
 
     return res.status(201).json({

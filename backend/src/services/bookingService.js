@@ -8,6 +8,9 @@ const { generateTicketQr } = require('../utils/ticketQr');
 const emailService = require('../services/emailService');
 const whatsappService = require('../services/whatsappService');
 const notificationService = require('../services/notificationService');
+const {
+  invalidateEventAndDashboardCache,
+} = require('../services/eventService');
 
 const reserveSeatsAtomically = async (eventId, tickets, now, session) => {
   const existingEvent = await Event.findById(eventId).session(session);
@@ -112,48 +115,81 @@ const dispatchBookingNotifications = async ({
   };
 };
 
-const bookTickets = async (userId, eventId, tickets) => {
+const bookTickets = async (userId, eventId, tickets, idempotencyKey = '') => {
   assertValidObjectId(eventId, 'event ID');
+  const normalizedIdempotencyKey =
+    typeof idempotencyKey === 'string' && idempotencyKey.trim()
+      ? idempotencyKey.trim()
+      : undefined;
 
-  const { createdBooking, reservedEvent } = await runInOptionalTransaction(
-    async (session) => {
-      const now = new Date();
-      const updatedEvent = await reserveSeatsAtomically(
-        eventId,
-        tickets,
-        now,
-        session
-      );
+  if (normalizedIdempotencyKey) {
+    const existingBooking = await Booking.findOne({
+      user: userId,
+      idempotencyKey: normalizedIdempotencyKey,
+    }).lean();
+    if (existingBooking) {
+      return existingBooking;
+    }
+  }
 
-      const ticketPriceAtBooking = updatedEvent.ticketPrice;
-      const totalPrice = ticketPriceAtBooking * tickets;
+  let createdBooking;
+  let reservedEvent;
 
-      try {
-        const [booking] = await Booking.create(
-          [
-            {
-              user: userId,
-              event: eventId,
-              tickets,
-              ticketPriceAtBooking,
-              totalPrice,
-              status: 'confirmed',
-            },
-          ],
-          session ? { session } : {}
+  try {
+    ({ createdBooking, reservedEvent } = await runInOptionalTransaction(
+      async (session) => {
+        const now = new Date();
+        const updatedEvent = await reserveSeatsAtomically(
+          eventId,
+          tickets,
+          now,
+          session
         );
-        return { createdBooking: booking, reservedEvent: updatedEvent };
-      } catch (error) {
-        if (!session) {
-          await Event.updateOne(
-            { _id: eventId },
-            { $inc: { availableSeats: tickets } }
+
+        const ticketPriceAtBooking = updatedEvent.ticketPrice;
+        const totalPrice = ticketPriceAtBooking * tickets;
+
+        try {
+          const bookingPayload = {
+            user: userId,
+            event: eventId,
+            tickets,
+            ticketPriceAtBooking,
+            totalPrice,
+            status: 'confirmed',
+            ...(normalizedIdempotencyKey
+              ? { idempotencyKey: normalizedIdempotencyKey }
+              : {}),
+          };
+
+          const [booking] = await Booking.create(
+            [bookingPayload],
+            session ? { session } : {}
           );
+          return { createdBooking: booking, reservedEvent: updatedEvent };
+        } catch (error) {
+          if (!session) {
+            await Event.updateOne(
+              { _id: eventId },
+              { $inc: { availableSeats: tickets } }
+            );
+          }
+          throw error;
         }
-        throw error;
+      }
+    ));
+  } catch (error) {
+    if (error.code === 11000 && normalizedIdempotencyKey) {
+      const existingBooking = await Booking.findOne({
+        user: userId,
+        idempotencyKey: normalizedIdempotencyKey,
+      }).lean();
+      if (existingBooking) {
+        return existingBooking;
       }
     }
-  );
+    throw error;
+  }
 
   const user = await User.findById(userId).select('name email whatsappNumber');
   const { qrCodeDataUrl, qrCodeBuffer } = await generateTicketQr({
@@ -177,6 +213,8 @@ const bookTickets = async (userId, eventId, tickets) => {
     user,
     qrCodeBuffer,
   });
+
+  await invalidateEventAndDashboardCache();
 
   const finalBooking = (bookingWithQr || createdBooking).toObject();
   finalBooking.notifications = notifications;
@@ -267,6 +305,8 @@ const cancelBooking = async (bookingId, userId) => {
       }),
     ]);
   }
+
+  await invalidateEventAndDashboardCache();
 
   return updatedBooking;
 };

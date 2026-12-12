@@ -10,6 +10,7 @@ const {
 } = require('../controllers/eventController');
 const { createBooking } = require('../controllers/bookingController');
 const { protect, authorizeRoles } = require('../middleware/authMiddleware');
+const { bookingLimiter } = require('../middleware/rateLimitMiddleware');
 const validate = require('../middleware/validate');
 const {
   createEventSchema,
@@ -53,6 +54,12 @@ router.post(
 );
 
 // Authenticated customer booking route
-router.post('/:id/book', protect, validate(createBookingSchema), createBooking);
+router.post(
+  '/:id/book',
+  protect,
+  bookingLimiter,
+  validate(createBookingSchema),
+  createBooking
+);
 
 module.exports = router;

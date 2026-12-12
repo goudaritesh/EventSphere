@@ -8,7 +8,11 @@ const connectDatabase = async (uri) => {
   if (!uri) {
     throw new Error('MongoDB connection URI is required.');
   }
-  await mongoose.connect(uri);
+  await mongoose.connect(uri, {
+    maxPoolSize: Number(process.env.DB_MAX_POOL_SIZE || 20),
+    minPoolSize: Number(process.env.DB_MIN_POOL_SIZE || 2),
+    serverSelectionTimeoutMS: 5000,
+  });
   return mongoose.connection;
 };
 

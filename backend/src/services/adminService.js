@@ -4,6 +4,7 @@ const User = require('../models/User');
 const InventoryLog = require('../models/InventoryLog');
 const Notification = require('../models/Notification');
 const AppError = require('../utils/AppError');
+const cache = require('../utils/cache');
 
 const RANGE_DAYS = {
   '7d': 7,
@@ -265,6 +266,16 @@ const summarizeBookingCollection = (bookings) => {
 
 const getDashboardOverview = async (dateParams = {}) => {
   const resolved = resolveDateRange(dateParams);
+  const canUseCache = !dateParams.startDate && !dateParams.endDate;
+  const cacheKey = `admin:dashboard:${resolved.range}`;
+
+  if (canUseCache) {
+    const cached = await cache.get(cacheKey);
+    if (cached !== null) {
+      return cached;
+    }
+  }
+
   const matchFilter = buildBookedAtMatch(resolved);
   const now = new Date();
 
@@ -327,7 +338,7 @@ const getDashboardOverview = async (dateParams = {}) => {
     )
     .slice(0, 5);
 
-  return {
+  const payload = {
     range: resolved.range,
     kpis: {
       totalEvents: inventoryItems.length,
@@ -345,6 +356,12 @@ const getDashboardOverview = async (dateParams = {}) => {
     topEvents,
     recentBookings,
   };
+
+  if (canUseCache) {
+    await cache.set(cacheKey, payload, 30);
+  }
+
+  return payload;
 };
 
 const getInventoryReport = async ({

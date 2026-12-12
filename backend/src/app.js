@@ -1,13 +1,18 @@
+const os = require('os');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const compression = require('compression');
 
 const authRoutes = require('./routes/authRoutes');
 const eventRoutes = require('./routes/eventRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const cache = require('./utils/cache');
+const { sanitizeRequest } = require('./middleware/sanitizeMiddleware');
+const { apiLimiter } = require('./middleware/rateLimitMiddleware');
 const {
   notFoundHandler,
   errorHandler,
@@ -15,22 +20,29 @@ const {
 
 const app = express();
 
+app.set('trust proxy', 1);
 app.use(helmet());
+app.use(compression());
 app.use(
   cors({
     origin: process.env.CLIENT_URL || 'http://localhost:5173',
     credentials: true,
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
+app.use(sanitizeRequest);
 if (process.env.NODE_ENV !== 'test') {
   app.use(morgan('dev'));
 }
+app.use('/api', apiLimiter);
 
 app.get('/api/health', (_req, res) => {
   res.status(200).json({
     success: true,
     message: 'EventSphere API is running',
+    instanceId: process.env.INSTANCE_ID || os.hostname(),
+    pid: process.pid,
+    cacheBackend: cache.getStats().backend,
   });
 });
 

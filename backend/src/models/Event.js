@@ -53,6 +53,10 @@ const eventSchema = new mongoose.Schema(
   }
 );
 
+eventSchema.index({ dateTime: 1 });
+eventSchema.index({ category: 1, dateTime: 1 });
+eventSchema.index({ ticketPrice: 1, dateTime: 1 });
+
 const Event = mongoose.model('Event', eventSchema);
 
 module.exports = Event;
