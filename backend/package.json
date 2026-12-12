@@ -12,8 +12,9 @@
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage --runInBand",
-    "lint": "eslint src tests",
-    "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\""
+    "lint": "eslint src api tests",
+    "format": "prettier --write \"src/**/*.js\" \"api/**/*.js\" \"tests/**/*.js\"",
+    "format:check": "prettier --check \"src/**/*.js\" \"api/**/*.js\" \"tests/**/*.js\""
   },
   "dependencies": {
     "bcrypt": "^5.1.1",

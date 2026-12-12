@@ -1,9 +1,6 @@
 const TITLE_IMAGE_RULES = [
   [/indie/i, '/images/events/indie-night.webp'],
-  [
-    /symphony|orchestra|classical music/i,
-    '/images/events/symphony-live.webp',
-  ],
+  [/symphony|orchestra|classical music/i, '/images/events/symphony-live.webp'],
   [/acoustic|unplugged|guitar/i, '/images/events/acoustic-sessions.webp'],
   [/electronic|edm|dj|pulse|techno/i, '/images/events/electronic-pulse.webp'],
   [/cloud|aws|devops|kubernetes/i, '/images/events/cloud-summit.webp'],

@@ -17,7 +17,9 @@ describe('Vercel serverless entrypoint (backend/api/index.js)', () => {
   it('serves /api/health without requiring MONGODB_URI', async () => {
     const mockApp = express();
     mockApp.get('/api/health', (_req, res) =>
-      res.status(200).json({ success: true, message: 'EventSphere API is running' })
+      res
+        .status(200)
+        .json({ success: true, message: 'EventSphere API is running' })
     );
 
     const mockConnectDatabase = jest.fn();
@@ -40,7 +42,9 @@ describe('Vercel serverless entrypoint (backend/api/index.js)', () => {
 
   it('returns 503 with clear error when MONGODB_URI is missing for data routes', async () => {
     const mockApp = express();
-    mockApp.get('/api/events', (_req, res) => res.status(200).json({ ok: true }));
+    mockApp.get('/api/events', (_req, res) =>
+      res.status(200).json({ ok: true })
+    );
 
     jest.doMock('../../src/app', () => mockApp);
     jest.doMock('../../src/config/database', () => ({
@@ -62,7 +66,9 @@ describe('Vercel serverless entrypoint (backend/api/index.js)', () => {
     process.env.MONGODB_URI = 'mongodb+srv://cluster.example.com/eventsphere';
 
     const mockApp = express();
-    mockApp.get('/api/events', (_req, res) => res.status(200).json({ ok: true }));
+    mockApp.get('/api/events', (_req, res) =>
+      res.status(200).json({ ok: true })
+    );
 
     const mockMongoose = { connection: { readyState: 0 } };
     const mockConnectDatabase = jest

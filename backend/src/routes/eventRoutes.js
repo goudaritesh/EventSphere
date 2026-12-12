@@ -28,7 +28,6 @@ router.get('/search', protect, search);
 router.get('/suggestions', protect, suggestions);
 router.get('/:id', protect, getOne);
 
-// Admin-only routes
 router.post(
   '/',
   protect,
@@ -55,7 +54,6 @@ router.post(
   addSeats
 );
 
-// Authenticated customer booking route
 router.post(
   '/:id/book',
   protect,

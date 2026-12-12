@@ -2,6 +2,9 @@
 
 A full-stack MERN (MongoDB, Express.js, React.js, Node.js) Event Ticket Booking System built using **Test-Driven Development (TDD)** for the **Incubyte Software Craftsperson Apprentice** assessment.
 
+- **Live Deployed App (Vercel Services):** https://eventsphere-pearl.vercel.app
+- **Source Repository:** https://github.com/goudaritesh/EventSphere
+
 ---
 
 ## Table of Contents
@@ -198,6 +201,7 @@ flowchart LR
 ```text
 EventSphere/
 ├── backend/
+│   ├── api/index.js
 │   ├── src/
 │   │   ├── config/database.js
 │   │   ├── controllers/
@@ -247,8 +251,11 @@ EventSphere/
 │   │   │   ├── bookings.test.js
 │   │   │   ├── events.test.js
 │   │   │   └── health.test.js
-│   │   └── unit/
-│   │       └── authMiddleware.test.js
+│   │   ├── unit/
+│   │   │   ├── authMiddleware.test.js
+│   │   │   ├── seedEventsData.test.js
+│   │   │   ├── serverlessEntry.test.js
+│   │   │   └── ticketNotification.test.js
 │   ├── .env.example
 │   ├── eslint.config.js
 │   ├── jest.config.js
@@ -296,6 +303,7 @@ EventSphere/
 │   ├── package.json
 │   ├── tailwind.config.js
 │   └── vite.config.js
+├── .github/workflows/ci.yml
 ├── docs/
 │   └── TEST_REPORT.md
 ├── prompts/
@@ -305,6 +313,7 @@ EventSphere/
 │   │   └── subagents/
 │   └── ChatGPT/
 ├── screenshots/
+├── vercel.json
 ├── .gitignore
 └── README.md
 ```
@@ -638,7 +647,7 @@ npm run build
 ## Test Report
 
 All automated test suites, coverage metrics, live HTTP end-to-end checks, and bug fixes are documented in [docs/TEST_REPORT.md](docs/TEST_REPORT.md):
-- **Backend (`jest --coverage --runInBand`):** 9 suites, **74/74 tests passed**, 0 ESLint errors.
+- **Backend (`jest --coverage --runInBand`):** 10 suites, **77/77 tests passed**, 0 ESLint errors.
 - **Frontend (`vitest run`):** 9 test files, **28/28 tests passed**, 0 ESLint errors, `vite build` succeeded.
 - **Live HTTP + MongoDB E2E Check:** Verified full registration, login, RBAC, event creation, seat addition, search, booking, history, deletion guard (`409`), and cancellation/seat restoration (`200`).
 

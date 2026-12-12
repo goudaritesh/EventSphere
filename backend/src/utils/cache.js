@@ -77,18 +77,26 @@ const getRedisClient = () => {
   }
 };
 
-const get = async (key) => {
+/**
+ * Runs a Redis command when REDIS_URL is configured and silently falls back
+ * to the local in-memory TTL cache if Redis is unavailable.
+ */
+const withRedis = async (operation, fallback = null) => {
   const client = getRedisClient();
-  if (client) {
-    try {
-      const raw = await client.get(key);
-      if (raw !== null) {
-        stats.hits += 1;
-        return JSON.parse(raw);
-      }
-    } catch {
-      // Fall back to local memory store
-    }
+  if (!client) return fallback;
+
+  try {
+    return await operation(client);
+  } catch {
+    return fallback;
+  }
+};
+
+const get = async (key) => {
+  const raw = await withRedis((client) => client.get(key));
+  if (raw !== null) {
+    stats.hits += 1;
+    return JSON.parse(raw);
   }
 
   const cached = memoryStore.get(key);
@@ -103,56 +111,31 @@ const get = async (key) => {
 
 const set = async (key, value, ttlSeconds = DEFAULT_TTL_SECONDS) => {
   memoryStore.set(key, value, ttlSeconds);
-
-  const client = getRedisClient();
-  if (client) {
-    try {
-      await client.set(key, JSON.stringify(value), 'EX', ttlSeconds);
-    } catch {
-      // Memory store already populated
-    }
-  }
+  await withRedis((client) =>
+    client.set(key, JSON.stringify(value), 'EX', ttlSeconds)
+  );
 };
 
 const del = async (key) => {
   memoryStore.del(key);
-  const client = getRedisClient();
-  if (client) {
-    try {
-      await client.del(key);
-    } catch {
-      // Ignore Redis errors
-    }
-  }
+  await withRedis((client) => client.del(key));
 };
 
 const delByPrefix = async (prefix) => {
   memoryStore.delByPrefix(prefix);
-  const client = getRedisClient();
-  if (client) {
-    try {
-      const keys = await client.keys(`${prefix}*`);
-      if (keys.length > 0) {
-        await client.del(...keys);
-      }
-    } catch {
-      // Ignore Redis errors
+  await withRedis(async (client) => {
+    const keys = await client.keys(`${prefix}*`);
+    if (keys.length > 0) {
+      await client.del(...keys);
     }
-  }
+  });
 };
 
 const clear = async () => {
   memoryStore.clear();
   stats.hits = 0;
   stats.misses = 0;
-  const client = getRedisClient();
-  if (client) {
-    try {
-      await client.flushdb();
-    } catch {
-      // Ignore Redis errors
-    }
-  }
+  await withRedis((client) => client.flushdb());
 };
 
 const getStats = () => ({
