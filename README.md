@@ -11,8 +11,11 @@ A full-stack MERN (MongoDB, Express.js, React.js, Node.js) Event Ticket Booking 
 3. [Main Features](#main-features)
 4. [Technology Stack](#technology-stack)
 5. [Architecture Overview](#architecture-overview)
+   - [Structural Architecture Diagram](#structural-architecture-diagram)
+   - [Data Flow Diagram (DFD)](#data-flow-diagram-dfd)
 6. [Folder Structure](#folder-structure)
 7. [Database Schema Overview](#database-schema-overview)
+   - [Entity-Relationship (ER) Diagram](#entity-relationship-er-diagram)
 8. [API Endpoint Documentation](#api-endpoint-documentation)
 9. [Installation & Setup Instructions](#installation--setup-instructions)
 10. [Environment Variables](#environment-variables)
@@ -87,24 +90,105 @@ Event ticketing platforms must maintain strict inventory consistency when multip
 
 ## Architecture Overview
 
-```text
-React SPA (`React.lazy` Code Splitting + Vite + Axios JWT Interceptor)
-        │
-        ▼
-Nginx Load Balancer (`nginx/nginx.conf`, `least_conn`)
-        │
-        ▼
-Stateless Express Instances (`api-1`, `api-2`, `api-3` / `npm run start:cluster`)
-        │  (helmet, compression, rateLimitMiddleware, sanitizeMiddleware, Zod, JWT, RBAC)
-        ├── Cache Layer (`cache.js`: Redis via `REDIS_URL` or In-Memory TTL fallback, `X-Cache`)
-        ▼
-Services (`authService`, `eventService`, `bookingService`, `adminService`, `transactionHelper`)
-        │
-        ▼
-MongoDB (Connection Pool + Indexes + Atomic Seat Lock + Idempotency Keys)
+### Structural Architecture Diagram
+
+```mermaid
+flowchart TB
+    subgraph ClientTier["Client Tier"]
+        SPA["React 18 SPA (React.lazy + Vite + Tailwind CSS + Axios JWT)"]
+    end
+
+    subgraph EdgeTier["Load Balancing Tier"]
+        NGINX["Nginx Reverse Proxy Load Balancer (nginx/nginx.conf - least_conn)"]
+    end
+
+    subgraph AppTier["Stateless Application Tier (Node.js + Express.js)"]
+        CLUSTER["Node.js Cluster Runtime (cluster.js / start:cluster)"]
+        API1["Express Instance api-1"]
+        API2["Express Instance api-2"]
+        API3["Express Instance api-3"]
+        MW["Middleware Pipeline (helmet, compression, rateLimit, sanitize, Zod, JWT, RBAC)"]
+        SVC["Services (authService, eventService, bookingService, adminService)"]
+        TX["Transaction Helper (MongoDB Session + Atomic Conditional Update)"]
+    end
+
+    subgraph DataTier["Cache, Persistence & External Services"]
+        CACHE["Cache Layer (cache.js: Redis via REDIS_URL or In-Memory TTL Fallback)"]
+        MONGO["MongoDB Database (6 Collections + Indexes + Connection Pool)"]
+        SMTP["Gmail SMTP / Nodemailer (OTP Verification & Ticket Confirmation)"]
+        QRWA["Ticket Utilities (QR PNG Data URL + WhatsApp wa.me Share)"]
+    end
+
+    SPA -->|"HTTPS / REST JSON (Bearer JWT)"| NGINX
+    NGINX --> CLUSTER
+    CLUSTER --> API1
+    CLUSTER --> API2
+    CLUSTER --> API3
+    API1 --> MW
+    API2 --> MW
+    API3 --> MW
+    MW --> SVC
+    SVC <-->|"Read-Through & Invalidation (X-Cache)"| CACHE
+    SVC --> TX
+    TX <-->|"Mongoose ODM"| MONGO
+    SVC -->|"Send OTP & Ticket Emails"| SMTP
+    SVC -->|"Generate QR Ticket & Share URL"| QRWA
 ```
-        ▼
-MongoDB Database
+
+### Data Flow Diagram (DFD)
+
+```mermaid
+flowchart LR
+    CUST["Customer"]
+    ADMIN["Admin"]
+    MAIL["Gmail SMTP Gateway"]
+
+    P1("1.0 Auth & Email OTP Verification")
+    P2("2.0 Event Discovery, Search & Auto-Suggest")
+    P3("3.0 Atomic Ticket Booking & QR Generation")
+    P4("4.0 Booking History & Cancellation")
+    P5("5.0 Admin Event, Inventory & BI Analytics")
+
+    D1[("Users Store")]
+    D2[("OtpVerifications Store")]
+    D3[("Events Store")]
+    D4[("Bookings Store")]
+    D5[("InventoryLogs Store")]
+    D6[("Notifications Store")]
+    D7[("Redis / Memory Cache")]
+
+    CUST -->|"Register, Login, Verify OTP"| P1
+    P1 <-->|"Read / Write Account"| D1
+    P1 <-->|"Store / Verify Hashed OTP"| D2
+    P1 -->|"Dispatch 6-Digit OTP Email"| MAIL
+    P1 -->|"Signed JWT & Profile"| CUST
+
+    CUST -->|"Browse, Filter & Search Suggestions"| P2
+    P2 <-->|"Cache Hit / Populate"| D7
+    D3 -->|"Query Upcoming & Filtered Events"| P2
+    P2 -->|"Events & Autocomplete Results"| CUST
+
+    CUST -->|"Book Tickets + Idempotency Key"| P3
+    P3 <-->|"Atomic Seat Check & Decrement"| D3
+    P3 -->|"Save Confirmed Booking + QR"| D4
+    P3 -->|"Create Booking & Low-Stock Alerts"| D6
+    P3 -->|"Invalidate Event Cache"| D7
+    P3 -->|"Send Ticket Confirmation"| MAIL
+    P3 -->|"Confirmed Ticket, QR & wa.me Link"| CUST
+
+    CUST -->|"View Bookings / Request Cancel"| P4
+    P4 <-->|"Verify Owner & Mark Cancelled"| D4
+    P4 -->|"Restore Seats to Event"| D3
+    P4 -->|"Invalidate Event Cache"| D7
+    P4 -->|"Log Cancellation Notification"| D6
+
+    ADMIN -->|"Manage Events, Add Seats & View BI"| P5
+    P5 <-->|"CRUD Events & Stock Updates"| D3
+    P5 -->|"Append Seat Replenishment Log"| D5
+    P5 -->|"Aggregate Revenue & Ticket Sales"| D4
+    P5 -->|"Read Customer Metrics"| D1
+    P5 -->|"Read Admin Stock Alerts"| D6
+    P5 -->|"Invalidate Stale Caches"| D7
 ```
 
 ---
@@ -255,6 +339,7 @@ EventSphere/
 | `dateTime` | Date | Required (future enforced on create/update) |
 | `ticketPrice` | Number | Required, `min: 0` |
 | `availableSeats` | Number | Required, integer, `min: 0` |
+| `imageUrl` | String | Optional custom event banner URL |
 | `createdAt` / `updatedAt` | Date | Mongoose timestamps |
 
 ### `Booking`
@@ -268,6 +353,118 @@ EventSphere/
 | `bookedAt` | Date | Default `Date.now` |
 | `status` | String | Enum `['confirmed', 'cancelled']`, default `'confirmed'` |
 | `qrCodeDataUrl` | String | PNG data URL of generated booking QR ticket |
+| `idempotencyKey` | String | Optional duplicate-submit protection key (unique per user) |
+
+### `Notification`
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `user` | ObjectId | Ref `User` (optional for admin-broadcast alerts) |
+| `audience` | String | Enum `['customer', 'admin']`, default `'customer'` |
+| `type` | String | Enum `['BOOKING_CONFIRMED', 'BOOKING_CANCELLED', 'LOW_STOCK', 'SOLD_OUT', 'EVENT_SOON']` |
+| `title` / `message` | String | Required notification summary and body |
+| `booking` / `event` | ObjectId | Optional refs to `Booking` and `Event` |
+| `isRead` | Boolean | Default `false` |
+
+### `InventoryLog`
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `event` | ObjectId | Ref `Event`, required |
+| `admin` | ObjectId | Ref `User`, required |
+| `action` | String | Enum `['INITIAL_STOCK', 'ADD_SEATS', 'ADJUSTMENT']` |
+| `quantity` | Number | Integer delta applied |
+| `previousAvailableSeats` / `newAvailableSeats` | Number | Seat balance snapshot before and after action |
+| `note` | String | Optional audit note |
+
+### Entity-Relationship (ER) Diagram
+
+```mermaid
+erDiagram
+    USER ||--o{ BOOKING : "places"
+    EVENT ||--o{ BOOKING : "receives"
+    USER ||--o{ NOTIFICATION : "receives"
+    BOOKING ||--o{ NOTIFICATION : "triggers"
+    EVENT ||--o{ NOTIFICATION : "alerts_on"
+    EVENT ||--o{ INVENTORY_LOG : "tracks"
+    USER ||--o{ INVENTORY_LOG : "logs_as_admin"
+    USER ||--o| OTP_VERIFICATION : "verifies_email"
+
+    USER {
+        ObjectId _id PK
+        string name
+        string email UK
+        string password
+        string role
+        boolean isEmailVerified
+        string whatsappNumber
+        date createdAt
+        date updatedAt
+    }
+
+    OTP_VERIFICATION {
+        ObjectId _id PK
+        string email UK
+        string purpose
+        string otpHash
+        date expiresAt
+        number attempts
+        number maxAttempts
+        date lastSentAt
+        date createdAt
+        date updatedAt
+    }
+
+    EVENT {
+        ObjectId _id PK
+        string eventCode UK
+        string name
+        string venue
+        string category
+        date dateTime
+        number ticketPrice
+        number availableSeats
+        string imageUrl
+        date createdAt
+        date updatedAt
+    }
+
+    BOOKING {
+        ObjectId _id PK
+        ObjectId user FK
+        ObjectId event FK
+        number tickets
+        number ticketPriceAtBooking
+        number totalPrice
+        date bookedAt
+        string status
+        string qrCodeDataUrl
+        string idempotencyKey UK
+    }
+
+    NOTIFICATION {
+        ObjectId _id PK
+        ObjectId user FK
+        ObjectId booking FK
+        ObjectId event FK
+        string audience
+        string type
+        string title
+        string message
+        boolean isRead
+        date createdAt
+    }
+
+    INVENTORY_LOG {
+        ObjectId _id PK
+        ObjectId event FK
+        ObjectId admin FK
+        string action
+        number quantity
+        number previousAvailableSeats
+        number newAvailableSeats
+        string note
+        date createdAt
+    }
+```
 
 ---
 
