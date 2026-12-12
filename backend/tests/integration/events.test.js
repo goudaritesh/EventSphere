@@ -291,6 +291,67 @@ describe('GET /api/events/search', () => {
   });
 });
 
+describe('GET /api/events/suggestions', () => {
+  beforeEach(async () => {
+    await Event.create([
+      {
+        eventCode: 'SUG01',
+        name: 'JavaScript Developer Summit',
+        venue: 'Bhubaneswar Convention Centre',
+        category: 'Technology',
+        dateTime: futureDate(12),
+        ticketPrice: 500,
+        availableSeats: 50,
+      },
+      {
+        eventCode: 'SUG02',
+        name: 'Jazz Acoustic Night',
+        venue: 'Mumbai NSCI Dome',
+        category: 'Concert',
+        dateTime: futureDate(20),
+        ticketPrice: 900,
+        availableSeats: 80,
+      },
+    ]);
+  });
+
+  it('rejects unauthenticated requests with 401', async () => {
+    const res = await request(app)
+      .get('/api/events/suggestions')
+      .query({ q: 'Java', field: 'name' });
+    expect(res.status).toBe(401);
+  });
+
+  it('returns cached name and venue auto-suggestions matching query', async () => {
+    const nameRes = await request(app)
+      .get('/api/events/suggestions')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .query({ q: 'Ja', field: 'name' });
+
+    expect(nameRes.status).toBe(200);
+    expect(nameRes.headers['x-cache']).toBe('MISS');
+    expect(nameRes.body.suggestions).toHaveLength(2);
+    expect(nameRes.body.suggestions.map((s) => s.label)).toEqual(
+      expect.arrayContaining(['JavaScript Developer Summit', 'Jazz Acoustic Night'])
+    );
+
+    const cachedRes = await request(app)
+      .get('/api/events/suggestions')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .query({ q: 'Ja', field: 'name' });
+    expect(cachedRes.headers['x-cache']).toBe('HIT');
+
+    const venueRes = await request(app)
+      .get('/api/events/suggestions')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .query({ q: 'Mumbai', field: 'venue' });
+
+    expect(venueRes.status).toBe(200);
+    expect(venueRes.body.suggestions).toHaveLength(1);
+    expect(venueRes.body.suggestions[0].label).toBe('Mumbai NSCI Dome');
+  });
+});
+
 describe('GET /api/events/:id', () => {
   it('rejects unauthenticated requests with 401', async () => {
     const event = await Event.create(baseEventData());

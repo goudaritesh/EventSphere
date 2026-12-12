@@ -102,4 +102,76 @@ describe('Events page', () => {
     expect(await screen.findByText('Paginated Event 13')).toBeInTheDocument();
     expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
   });
+
+  it('shows auto-suggestions while typing and searches immediately when a suggestion is clicked', async () => {
+    const user = userEvent.setup();
+    const upcoming = [
+      {
+        _id: 'e1',
+        eventCode: 'EVT10',
+        name: 'Indie Night 2027',
+        venue: 'Mumbai NSCI Dome',
+        category: 'Concert',
+        dateTime: '2027-03-10T18:00:00.000Z',
+        ticketPrice: 750,
+        availableSeats: 40,
+      },
+      {
+        _id: 'e2',
+        eventCode: 'EVT11',
+        name: 'Cloud Summit 2027',
+        venue: 'Bengaluru Palace Grounds',
+        category: 'Conference',
+        dateTime: '2027-04-12T10:00:00.000Z',
+        ticketPrice: 999,
+        availableSeats: 80,
+      },
+    ];
+
+    api.get.mockImplementation((url) => {
+      if (url === '/events') {
+        return Promise.resolve({ data: { events: upcoming } });
+      }
+      if (url === '/events/suggestions') {
+        return Promise.resolve({
+          data: {
+            suggestions: [
+              {
+                label: 'Indie Night 2027',
+                category: 'Concert',
+                venue: 'Mumbai NSCI Dome',
+              },
+            ],
+          },
+        });
+      }
+      if (url === '/events/search') {
+        return Promise.resolve({ data: { events: [upcoming[0]] } });
+      }
+      return Promise.resolve({ data: {} });
+    });
+
+    render(
+      <MemoryRouter>
+        <Events />
+      </MemoryRouter>
+    );
+
+    await screen.findByText('Indie Night 2027');
+
+    const nameInput = screen.getByPlaceholderText(/search by event name/i);
+    await user.type(nameInput, 'Ind');
+
+    const option = await screen.findByRole('option', {
+      name: /indie night 2027/i,
+    });
+    await user.click(option);
+
+    expect(nameInput).toHaveValue('Indie Night 2027');
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith('/events/search', {
+        params: { name: 'Indie Night 2027' },
+      });
+    });
+  });
 });
