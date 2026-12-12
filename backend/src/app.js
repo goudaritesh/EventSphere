@@ -1,5 +1,6 @@
 const os = require('os');
 const express = require('express');
+const mongoose = require('mongoose');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
@@ -51,14 +52,52 @@ if (process.env.NODE_ENV !== 'test') {
 }
 app.use('/api', apiLimiter);
 
+const buildHealthPayload = (extra = {}) => ({
+  success: true,
+  message: 'EventSphere API is running',
+  instanceId: process.env.INSTANCE_ID || os.hostname(),
+  pid: process.pid,
+  cacheBackend: cache.getStats().backend,
+  ...extra,
+});
+
 app.get('/api/health', (_req, res) => {
-  res.status(200).json({
-    success: true,
-    message: 'EventSphere API is running',
-    instanceId: process.env.INSTANCE_ID || os.hostname(),
-    pid: process.pid,
-    cacheBackend: cache.getStats().backend,
-  });
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(200).json(buildHealthPayload());
+});
+
+app.get('/api/health/warm', async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const start = Date.now();
+
+  if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
+    return res.status(503).json({
+      ...buildHealthPayload({
+        success: false,
+        message: 'EventSphere database is not connected',
+        database: 'disconnected',
+      }),
+    });
+  }
+
+  try {
+    await mongoose.connection.db.admin().ping();
+    return res.status(200).json(
+      buildHealthPayload({
+        message: 'EventSphere API and database are warm',
+        database: 'connected',
+        latencyMs: Date.now() - start,
+      })
+    );
+  } catch {
+    return res.status(503).json({
+      ...buildHealthPayload({
+        success: false,
+        message: 'EventSphere database ping failed',
+        database: 'disconnected',
+      }),
+    });
+  }
 });
 
 app.get('/api/docs.json', (_req, res) => {

@@ -53,7 +53,10 @@ const apiLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: isTestEnv() ? 5000 : Number(process.env.RATE_LIMIT_MAX || 300),
   message: 'Too many API requests from this IP, please try again shortly.',
-  skip: (req) => req.path === '/health' || req.path.startsWith('/docs'),
+  skip: (req) =>
+    req.path === '/health' ||
+    req.path === '/health/warm' ||
+    req.path.startsWith('/docs'),
 });
 
 const authLimiter = createRateLimiter({

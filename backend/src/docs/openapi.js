@@ -20,8 +20,20 @@ const openApiSpec = {
     '/api/health': {
       get: {
         tags: ['System'],
-        summary: 'API health, worker PID, and cache backend status',
+        summary:
+          'Fast API liveness check, worker PID, and cache backend status',
         responses: { 200: { description: 'Service healthy' } },
+      },
+    },
+    '/api/health/warm': {
+      get: {
+        tags: ['System'],
+        summary:
+          'Deep readiness and keep-warm ping for API + MongoDB connection pool (recommended 5-minute uptime monitor target)',
+        responses: {
+          200: { description: 'API and MongoDB connection warm' },
+          503: { description: 'Database unavailable' },
+        },
       },
     },
     '/api/auth/register': {
