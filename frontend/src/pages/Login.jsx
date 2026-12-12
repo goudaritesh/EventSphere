@@ -12,7 +12,7 @@ export default function Login() {
 
   useEffect(() => {
     const preload = () => {
-      import('./Events').catch(() => {});
+      import('./Events').catch(() => { });
     };
     const timerId = setTimeout(preload, 300);
     return () => clearTimeout(timerId);
@@ -132,7 +132,7 @@ export default function Login() {
                 value={form.email}
                 onChange={handleChange}
                 required
-                placeholder="ritesh@example.com"
+                placeholder="Enter your email"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
               />
             </div>
@@ -169,10 +169,10 @@ export default function Login() {
           </button>
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Reviewer Quick Fill (Verified Demo Accounts)
-            </p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Reviewer Quick Fill (Verified Demo Customer)
+              </p>
               <button
                 type="button"
                 onClick={() =>
@@ -181,23 +181,15 @@ export default function Login() {
                     password: 'DemoUser@123',
                   })
                 }
-                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700"
+                className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700"
               >
                 Fill Demo Customer
               </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setForm({
-                    email: 'admin@eventsphere.demo',
-                    password: 'DemoAdmin@123',
-                  })
-                }
-                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700"
-              >
-                Fill Demo Admin
-              </button>
             </div>
+            <p className="text-[11px] text-slate-500">
+              Admin credentials are provisioned server-side and excluded from
+              client code.
+            </p>
           </div>
 
           <p className="text-center text-sm text-slate-500">

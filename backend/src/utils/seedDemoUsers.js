@@ -11,14 +11,17 @@ const DEMO_USERS = [
     role: 'customer',
     whatsappNumber: '+919876543210',
   },
-  {
+];
+
+if (process.env.DEMO_ADMIN_EMAIL && process.env.DEMO_ADMIN_PASSWORD) {
+  DEMO_USERS.push({
     name: 'Demo Admin',
-    email: process.env.DEMO_ADMIN_EMAIL || 'admin@eventsphere.demo',
-    password: process.env.DEMO_ADMIN_PASSWORD || 'DemoAdmin@123',
+    email: process.env.DEMO_ADMIN_EMAIL,
+    password: process.env.DEMO_ADMIN_PASSWORD,
     role: 'admin',
     whatsappNumber: '+919876543211',
-  },
-];
+  });
+}
 
 const seedDemoUsers = async () => {
   const uri =

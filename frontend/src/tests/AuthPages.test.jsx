@@ -154,7 +154,7 @@ describe('Authentication Pages & ProtectedRoute', () => {
     expect(screen.getByText('Events Page')).toBeInTheDocument();
   });
 
-  it('populates verified demo customer and demo admin credentials via quick-fill buttons', async () => {
+  it('populates verified demo customer credentials and keeps admin credentials out of client UI', async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/login']}>
@@ -171,11 +171,8 @@ describe('Authentication Pages & ProtectedRoute', () => {
       'customer@eventsphere.demo'
     );
     expect(screen.getByLabelText(/password/i)).toHaveValue('DemoUser@123');
-
-    await user.click(screen.getByRole('button', { name: /fill demo admin/i }));
-    expect(screen.getByLabelText(/email/i)).toHaveValue(
-      'admin@eventsphere.demo'
-    );
-    expect(screen.getByLabelText(/password/i)).toHaveValue('DemoAdmin@123');
+    expect(
+      screen.queryByRole('button', { name: /fill demo admin/i })
+    ).not.toBeInTheDocument();
   });
 });

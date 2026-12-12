@@ -44,7 +44,8 @@ test.describe('EventSphere Full-Stack E2E Journeys', () => {
   }) => {
     await page.goto('/login');
 
-    await page.getByRole('button', { name: /fill demo admin/i }).click();
+    await page.getByLabel(/email/i).fill('admin@eventsphere.demo');
+    await page.getByLabel(/password/i).fill('DemoAdmin@123');
     await page.getByRole('button', { name: /^login$/i }).click();
 
     await expect(page).toHaveURL(/\/admin$/);
