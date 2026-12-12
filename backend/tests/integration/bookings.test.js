@@ -234,6 +234,50 @@ describe('POST /api/events/:id/book', () => {
     expect(updatedEvent.availableSeats).toBe(1);
     expect(await Booking.countDocuments({ status: 'confirmed' })).toBe(1);
   });
+
+  it('allows only one customer to win when availableSeats is 1 and two book simultaneously', async () => {
+    await Event.findByIdAndUpdate(event._id, { availableSeats: 1 });
+
+    const results = await Promise.all([
+      request(app)
+        .post(`/api/events/${event._id}/book`)
+        .set('Authorization', `Bearer ${customerToken}`)
+        .send({ tickets: 1 }),
+      request(app)
+        .post(`/api/events/${event._id}/book`)
+        .set('Authorization', `Bearer ${anotherCustomerToken}`)
+        .send({ tickets: 1 }),
+    ]);
+
+    expect(results.filter((res) => res.status === 201)).toHaveLength(1);
+    expect(results.filter((res) => res.status === 400)).toHaveLength(1);
+
+    const updatedEvent = await Event.findById(event._id);
+    expect(updatedEvent.availableSeats).toBe(0);
+    expect(await Booking.countDocuments({ status: 'confirmed' })).toBe(1);
+  });
+
+  it('prevents duplicate bookings when the same Idempotency-Key is retried', async () => {
+    const first = await request(app)
+      .post(`/api/events/${event._id}/book`)
+      .set('Authorization', `Bearer ${customerToken}`)
+      .set('Idempotency-Key', 'idem-abc-123')
+      .send({ tickets: 2 });
+
+    const retry = await request(app)
+      .post(`/api/events/${event._id}/book`)
+      .set('Authorization', `Bearer ${customerToken}`)
+      .set('Idempotency-Key', 'idem-abc-123')
+      .send({ tickets: 2 });
+
+    expect(first.status).toBe(201);
+    expect([200, 201]).toContain(retry.status);
+    expect(retry.body.booking._id).toBe(first.body.booking._id);
+
+    const updatedEvent = await Event.findById(event._id);
+    expect(updatedEvent.availableSeats).toBe(8);
+    expect(await Booking.countDocuments({ status: 'confirmed' })).toBe(1);
+  });
 });
 
 describe('GET /api/bookings/me', () => {
